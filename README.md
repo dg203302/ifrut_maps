@@ -1,127 +1,119 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="iFrut GPS: GPS para el auto con estilo de minimapa de videojuego" width="100%">
+  <a href="https://ifrutmaps.netlify.app/">
+    <img src="docs/banner.svg" alt="iFrut GPS: a car GPS styled like a video game minimap" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://ifrutmaps.netlify.app/"><img src="https://img.shields.io/badge/%E2%96%B6_Open_the_app-ifrutmaps.netlify.app-f2559f?style=for-the-badge" alt="Open the app: ifrutmaps.netlify.app"></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/MapLibre_GL_JS-5.24-f2559f?style=flat-square" alt="MapLibre GL JS 5.24">
-  <img src="https://img.shields.io/badge/datos-OpenStreetMap-7ebc6f?style=flat-square" alt="Datos de OpenStreetMap">
-  <img src="https://img.shields.io/badge/sin_build-HTML_%2B_CSS_%2B_JS-555?style=flat-square" alt="Sin build: HTML, CSS y JS">
+  <img src="https://img.shields.io/badge/data-OpenStreetMap-7ebc6f?style=flat-square" alt="OpenStreetMap data">
+  <img src="https://img.shields.io/badge/no_build-HTML_%2B_CSS_%2B_JS-555?style=flat-square" alt="No build step: HTML, CSS and JS">
 </p>
 
-**iFrut GPS** es un GPS web para usar en el auto que se ve como el minimapa de un juego de mundo abierto:
-cámara pegada a la calle, calles anchas y planas, línea guía rosa y el marco redondeado con la
-distancia, el norte y el destino pegados al borde. El zoom se acerca y se aleja solo según la
-velocidad, combinando el **GPS** y el **acelerómetro** del teléfono.
+**iFrut GPS** is a web GPS for driving that looks like an open-world game minimap: the camera
+hugs the street, roads are wide and flat, the route is a pink guide line, and the rounded frame
+keeps the distance, north and destination pinned to its edge. The zoom moves in and out on its
+own with your speed, combining the phone's **GPS** and **accelerometer**.
 
-Funciona en el navegador, sin instalar nada y sin paso de compilación.
+It runs in the browser, with nothing to install.
 
-## Capturas
+**👉 Try it: [ifrutmaps.netlify.app](https://ifrutmaps.netlify.app/)**
+
+## Screenshots
 
 <p align="center">
-  <img src="docs/capturas/giro.jpg" alt="Minimapa con cartel de giro" width="19%">
-  <img src="docs/capturas/ruta.jpg" alt="Línea guía en ruta a 78 km/h" width="19%">
-  <img src="docs/capturas/noche.jpg" alt="Paleta de noche" width="19%">
-  <img src="docs/capturas/menu.jpg" alt="Menú de pausa" width="19%">
-  <img src="docs/capturas/mapa.jpg" alt="Mapa completo" width="19%">
+  <img src="docs/screenshots/turn.jpg" alt="Minimap with a turn card" width="19%">
+  <img src="docs/screenshots/road.jpg" alt="Guide line while driving at 68 km/h" width="19%">
+  <img src="docs/screenshots/night.jpg" alt="Night palette" width="19%">
+  <img src="docs/screenshots/menu.jpg" alt="Pause menu" width="19%">
+  <img src="docs/screenshots/full-map.jpg" alt="Full map" width="19%">
 </p>
-<p align="center"><sub>Giro · En ruta · De noche · Menú de pausa · Mapa completo</sub></p>
+<p align="center"><sub>Turn · On the road · At night · Pause menu · Full map</sub></p>
 
-## Qué hace
+## Features
 
-- **Minimapa a nivel de calle.** La cámara va muy cerca y bien inclinada, con el rumbo hacia arriba
-  y la flecha en la parte baja de la pantalla, para ver lo que viene.
-- **Zoom según la velocidad.** Parado se ve la esquina; a 120 km/h se ve varias cuadras adelante.
-- **Línea guía como en el juego.** Una banda rosa lisa con curvas redondeadas, que empieza justo
-  delante de la flecha y se va consumiendo a medida que avanzás.
-- **Indicaciones paso a paso.** Cartel arriba con la próxima maniobra y su distancia, en español.
-  Si te salís de la ruta, la recalcula sola.
-- **Indicadores en el borde.** El norte, el destino y tus marcadores lejanos quedan pegados al marco,
-  apuntando hacia donde están.
-- **Paleta de día y de noche.** Gris claro de día y violeta oscuro de noche (cambia sola entre las
-  19 y las 7 h).
-- **Menú de pausa.** Con el mapa de fondo difuminado, barra lateral y opciones a la derecha.
-- **Mapa completo.** Vista desde arriba con la ruta entera: tocás un lugar o un icono y te lleva ahí.
-- **Marcadores propios.** Clic derecho o mantener apretado para guardar un lugar con su icono.
-- **Modo demo.** Simula un auto recorriendo una ruta real, con GPS y acelerómetro falsos, para
-  probar todo desde la compu.
+- **Street-level minimap.** The camera sits very close and tilted, heading up, with the arrow low
+  on the screen so you can see what's ahead.
+- **Speed-based zoom.** Stopped, you see the corner; at 120 km/h you see several blocks ahead.
+- **Game-style guide line.** A flat pink band with rounded corners that starts just in front of the
+  arrow and shrinks as you drive.
+- **Turn-by-turn directions.** A card at the top shows the next maneuver and its distance. If you
+  leave the route, it reroutes on its own.
+- **Edge indicators.** North, the destination and your far-away markers stay pinned to the frame,
+  pointing to where they are.
+- **Day and night palettes.** Light gray by day and dark purple at night (switches automatically
+  between 7 pm and 7 am).
+- **Pause menu.** Blurred map in the background, a side bar and options on the right.
+- **Full map.** A top-down view with the whole route: tap a place or an icon to drive there.
+- **Your own markers.** Right-click or long-press to save a place with an icon.
+- **Demo mode.** Simulates a car driving a real route, with fake GPS and accelerometer data, so you
+  can try everything from a computer.
 
-## Probarlo
+## Using it on your phone
 
-### En la compu
+Open **[ifrutmaps.netlify.app](https://ifrutmaps.netlify.app/)** on your phone and allow location
+access. The GPS starts right away.
 
-Hace falta cualquier servidor estático. Con Python:
+On iPhone, Safari also asks for motion sensor access on your first tap on the screen. Keep the
+phone fixed in a mount: the accelerometer learns which way is "forward" and doesn't work well if the
+phone moves around.
 
-```powershell
-python -m http.server 5173
-```
+> Don't handle your phone while driving.
 
-Abrí http://localhost:5173. El GPS arranca solo; si el navegador no da permiso de ubicación,
-queda el mapa para explorar. Para verlo en movimiento: **☰ → Navegación → Modo demo**.
+## How to use it
 
-### En el teléfono
-
-Los navegadores solo dejan usar el GPS y el acelerómetro en páginas **https**, así que hay que
-publicarlo. La forma más simple es GitHub Pages:
-
-1. Subí el repositorio a GitHub.
-2. En **Settings → Pages**, elegí **Deploy from a branch**, la rama `main` y la carpeta `/ (root)`.
-3. Abrí la dirección que te da GitHub desde el teléfono y dale permiso de ubicación.
-
-En iPhone, Safari pide además permiso para el sensor de movimiento al primer toque en la pantalla.
-Conviene poner el teléfono fijo en un soporte: el acelerómetro aprende cuál es "adelante" y no
-funciona bien si el teléfono se mueve.
-
-> No manipules el teléfono mientras manejás.
-
-## Cómo se usa
-
-| Acción | Cómo |
+| Action | How |
 | --- | --- |
-| Abrir el menú | Botón **☰** arriba a la derecha (o **Esc** en la compu) |
-| Elegir destino | **☰ → Mapa** y tocar un lugar o un icono |
-| Quitar la ruta | **☰ → Navegación → Quitar ruta** |
-| Modo demo | **☰ → Navegación → Modo demo** |
-| Vista 3D / 2D, orientación, datos de sensores | **☰ → Ajustes** |
-| Guardar un marcador | Clic derecho o mantener apretado sobre el mapa |
-| Volver a seguirte | Si movés el mapa con el dedo deja de seguirte: tocá **Recentrar** |
+| Open the menu | **☰** button at the top right (or **Esc** on a computer) |
+| Pick a destination | **☰ → Map**, then tap a place or an icon |
+| Clear the route | **☰ → Navigation → Clear route** |
+| Demo mode | **☰ → Navigation → Demo mode** |
+| 3D / 2D view, orientation, sensor data | **☰ → Settings** |
+| Save a marker | Right-click or long-press on the map |
+| Follow you again | If you drag the map it stops following you: tap **Recenter** |
 
-## Cómo funciona el zoom por velocidad
+## How the speed-based zoom works
 
-1. La velocidad base es la del **GPS**: precisa, pero llega una vez por segundo.
-2. El **acelerómetro** aprende solo cuál de sus ejes apunta hacia adelante, comparando sus lecturas
-   con los cambios de velocidad del GPS. No importa cómo esté puesto el teléfono.
-3. Con el eje aprendido, integra la aceleración entre lecturas del GPS: el zoom empieza a cambiar
-   apenas acelerás o frenás, sin esperar al siguiente segundo.
-4. Cada lectura nueva del GPS corrige el error que va acumulando el acelerómetro.
+1. The base speed comes from the **GPS**: accurate, but only once per second.
+2. The **accelerometer** learns by itself which of its axes points forward, by comparing its
+   readings with the GPS speed changes. It doesn't matter how the phone is mounted.
+3. Once the axis is learned, it integrates acceleration between GPS fixes, so the zoom starts
+   changing as soon as you speed up or brake, without waiting for the next second.
+4. Every new GPS fix corrects the error the accelerometer builds up.
 
-La cámara interpola el zoom y la inclinación con curvas por velocidad (en `js/gps.js`, `CAMERA`) y
-suaviza los cambios en cada cuadro.
+The camera interpolates zoom and pitch from speed curves (`CAMERA` in `js/gps.js`) and smooths the
+changes every frame.
 
-## Estructura
+## Project structure
 
 ```
-index.html          la app
-css/gps.css         interfaz: marco, cartel de giro, menú de pausa, mapa completo
-js/gps.js           cámara, rutas, indicaciones, menú y HUD
-js/gps-style.js     estilo del mapa (paletas de día y noche, calles, línea guía, destino)
-js/sensors.js       fusión GPS + acelerómetro, cálculos geográficos y simulador del modo demo
-js/icons.js         iconos SVG propios para lugares y marcadores
-imagen.html         primera versión, sobre una imagen de mapa fija
-docs/               banner y capturas de este README
+index.html          the app
+css/gps.css         UI: frame, turn card, pause menu, full map
+js/gps.js           camera, routing, directions, menu and HUD
+js/gps-style.js     map style (day and night palettes, roads, guide line, destination)
+js/sensors.js       GPS + accelerometer fusion, geo math and the demo-mode simulator
+js/icons.js         original SVG icons for places and markers
+imagen.html         first prototype, on a fixed map image
+docs/               banner and screenshots for this README
 ```
 
-## Servicios que usa
+## Services
 
-| Para qué | Servicio | Notas |
+| What for | Service | Notes |
 | --- | --- | --- |
-| Mapa | [OpenFreeMap](https://openfreemap.org) con datos de [OpenStreetMap](https://www.openstreetmap.org/copyright) | Mosaicos vectoriales gratis |
-| Rutas | Servidor demo de [OSRM](https://project-osrm.org) | Pensado para uso liviano; para algo serio conviene uno propio |
-| Dibujo del mapa | [MapLibre GL JS](https://maplibre.org) | Se carga desde unpkg |
+| Map tiles | [OpenFreeMap](https://openfreemap.org) with [OpenStreetMap](https://www.openstreetmap.org/copyright) data | Free vector tiles |
+| Routing | [OSRM](https://project-osrm.org) demo server | Meant for light use; a serious deployment needs its own server |
+| Map rendering | [MapLibre GL JS](https://maplibre.org) | Loaded from unpkg |
+| Hosting | [Netlify](https://www.netlify.com) | https, required for GPS and motion sensors |
 
-## Créditos
+## Credits
 
-Hecho por **Diego García** · [diegogarcia-dev.com.ar](https://www.diegogarcia-dev.com.ar)
+Made by **Diego García** · [diegogarcia-dev.com.ar](https://www.diegogarcia-dev.com.ar)
 
-Proyecto personal hecho por fan, inspirado en el estilo de los minimapas de los juegos de mundo
-abierto. No está afiliado ni respaldado por ningún estudio de videojuegos y no usa logos, nombres
-ni arte de ningún juego: los iconos y el diseño son propios.
+A personal fan project, inspired by the look of open-world game minimaps. It is not affiliated
+with or endorsed by any game studio, and it uses no logos, names or artwork from any game: the
+icons and design are original.

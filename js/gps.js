@@ -132,7 +132,7 @@
     try {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         const r = await DeviceMotionEvent.requestPermission();
-        if (r !== 'granted') toast('Sin acelerómetro: el zoom usará solo el GPS');
+        if (r !== 'granted') toast('No accelerometer: zoom will use GPS only');
       }
     } catch (e) { /* sin permiso */ }
   }, { once: true });
@@ -141,15 +141,15 @@
   // ---------- GPS ----------
   function startGps() {
     stopDemo();
-    if (!('geolocation' in navigator)) { toast('Este navegador no tiene GPS'); return; }
-    if (!window.isSecureContext) { toast('El GPS necesita https'); return; }
+    if (!('geolocation' in navigator)) { toast('This browser has no GPS'); return; }
+    if (!window.isSecureContext) { toast('GPS needs https'); return; }
     S.source = 'gps';
     Fusion.reset();
     setFollow(true);
     requestWakeLock();
     if (S.watchId != null) navigator.geolocation.clearWatch(S.watchId);
     S.watchId = navigator.geolocation.watchPosition(onFix, (err) => {
-      toast(err.code === 1 ? 'Permiso de ubicación denegado' : 'No se pudo obtener la ubicación');
+      toast(err.code === 1 ? 'Location permission denied' : 'Could not get your location');
       // Sin ubicación: dejar el mapa a una altura normal para poder explorarlo
       if (!S.pos && S.source === 'gps') {
         if (err.code === 1) stopGps();
@@ -157,7 +157,7 @@
         map.easeTo({ zoom: 15, pitch: 0, bearing: 0, duration: 800 });
       }
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
-    toast('Buscando señal GPS…');
+    toast('Searching for GPS signal…');
   }
 
   function onFix(p) {
@@ -197,22 +197,22 @@
     if (!line) {
       const from = S.pos || map.getCenter().toArray();
       const to = Geo.destination(from, Math.random() * 360, 2500);
-      toast('Calculando recorrido de demo…');
+      toast('Planning demo drive…');
       const r = await fetchRoute(from, to).catch(() => null);
       line = r ? r.line : [from, Geo.destination(from, 45, 1500), Geo.destination(from, 90, 2500)];
-      if (r) setRoute({ ...r, dest: line[line.length - 1], name: 'Recorrido de demo' });
+      if (r) setRoute({ ...r, dest: line[line.length - 1], name: 'Demo drive' });
     }
     S.pos = null; S.fix = null;
-    S.sim = Simulator(line, onFix, (e) => Fusion.onMotion(e), () => { toast('Fin del recorrido de demo'); stopDemo(); startGps(); });
+    S.sim = Simulator(line, onFix, (e) => Fusion.onMotion(e), () => { toast('Demo drive finished'); stopDemo(); startGps(); });
     S.sim.start();
-    document.getElementById('btn-demo').textContent = 'Detener demo';
+    document.getElementById('btn-demo').textContent = 'Stop demo';
   }
 
   function stopDemo() {
     if (S.sim) S.sim.stop();
     S.sim = null;
     if (S.source === 'demo') S.source = null;
-    document.getElementById('btn-demo').textContent = 'Modo demo';
+    document.getElementById('btn-demo').textContent = 'Demo mode';
   }
   function stopGps() {
     if (S.watchId != null) navigator.geolocation.clearWatch(S.watchId);
@@ -412,7 +412,7 @@
   function updateHud() {
     speedNum.textContent = S.source ? Math.round(Fusion.v * 3.6) : '–';
     const imu = Fusion.active();
-    speedSrc.textContent = !S.source ? 'SIN GPS' : S.source === 'demo' ? (imu ? 'DEMO+IMU' : 'DEMO') : imu ? 'GPS+IMU' : 'GPS';
+    speedSrc.textContent = !S.source ? 'NO GPS' : S.source === 'demo' ? (imu ? 'DEMO+IMU' : 'DEMO') : imu ? 'GPS+IMU' : 'GPS';
     speedSrc.classList.toggle('imu', imu);
 
     const now = performance.now();
@@ -420,13 +420,13 @@
       lastDebug = now;
       const ax = Fusion.axis ? Fusion.axis.map((c) => c.toFixed(2)).join(', ') : '—';
       debugEl.textContent =
-        `fuente     ${S.source || '—'}\n` +
+        `source     ${S.source || '—'}\n` +
         `v GPS      ${(Fusion.vGps * 3.6).toFixed(1)} km/h\n` +
-        `v fusión   ${(Fusion.v * 3.6).toFixed(1)} km/h\n` +
+        `v fused    ${(Fusion.v * 3.6).toFixed(1)} km/h\n` +
         `a long.    ${Fusion.aLong.toFixed(2)} m/s²\n` +
-        `IMU        ${Fusion.imu ? 'sí' : 'no'} · eje ${Fusion.active() ? 'aprendido' : `aprendiendo (${Fusion.axisConf}/2)`}\n` +
-        `eje        ${ax}\n` +
-        `quieto     ${Fusion.still ? 'sí' : 'no'}\n` +
+        `IMU        ${Fusion.imu ? 'yes' : 'no'} · axis ${Fusion.active() ? 'learned' : `learning (${Fusion.axisConf}/2)`}\n` +
+        `axis       ${ax}\n` +
+        `still      ${Fusion.still ? 'yes' : 'no'}\n` +
         `zoom       ${map.getZoom().toFixed(2)}  pitch ${map.getPitch().toFixed(0)}°`;
     }
   }
@@ -462,7 +462,7 @@
         setFollow(true);
       }
     } catch (e) {
-      toast('No se pudo calcular la ruta');
+      toast('Could not calculate the route');
     }
   }
 
@@ -479,7 +479,7 @@
     map.getSource('dest')?.setData(destGeo());
     document.getElementById('btn-clear-route').hidden = false;
     document.getElementById('route-card').hidden = false;
-    document.getElementById('route-name').textContent = r.name || 'Destino';
+    document.getElementById('route-name').textContent = r.name || 'Destination';
     showRouteMeta(r.length, r.duration);
     showTurn(r, 0);
   }
@@ -500,8 +500,8 @@
     S.routeLeft = meters;
     document.getElementById('route-dist').textContent = meters >= 1000 ? (meters / 1000).toFixed(1) + ' km' : Math.round(meters / 10) * 10 + ' m';
     const min = Math.max(1, Math.round(seconds / 60));
-    const eta = new Date(Date.now() + seconds * 1000).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-    document.getElementById('route-eta').textContent = `${min} min · llegada ${eta}`;
+    const eta = new Date(Date.now() + seconds * 1000).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('route-eta').textContent = `${min} min · arrive ${eta}`;
   }
 
   // Recorta lo ya recorrido desde la posición suavizada (la que se dibuja),
@@ -579,13 +579,13 @@
     showRouteMeta(left, r.duration * (left / r.length));
     showTurn(r, near.along);
 
-    if (left < 30) { toast('Llegaste a destino'); clearRoute(); return; }
+    if (left < 30) { toast('You have arrived'); clearRoute(); return; }
     // Recalcular si nos salimos de la ruta (solo con GPS real)
     if (S.source === 'gps') {
       S.offRouteCount = near.dist > 60 ? S.offRouteCount + 1 : 0;
       if (S.offRouteCount >= 3 && Date.now() - S.lastReroute > 15000) {
         S.lastReroute = Date.now();
-        toast('Recalculando ruta…');
+        toast('Rerouting…');
         goTo(r.dest, r.name);
       }
     }
@@ -608,24 +608,25 @@
     roundabout: 'M12 21v-6M12 15a3.5 3.5 0 1 1 3.5-3.5V6M12.5 9.5 15.5 6l3 3.5',
     arrive: 'M8 21V4M8 4.5h9l-2.5 3.5 2.5 3.5H8'
   };
-  const SIDE = { left: 'a la izquierda', right: 'a la derecha', 'slight left': 'a la izquierda', 'slight right': 'a la derecha',
-    'sharp left': 'a la izquierda', 'sharp right': 'a la derecha' };
+  const SIDE = { left: 'left', right: 'right', 'slight left': 'left', 'slight right': 'right',
+    'sharp left': 'left', 'sharp right': 'right' };
+  const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
   function turnInfo(st) {
     const m = st.mod || 'straight';
     switch (st.type) {
-      case 'arrive': return { text: 'Destino', icon: 'arrive' };
+      case 'arrive': return { text: 'Destination', icon: 'arrive' };
       case 'roundabout': case 'rotary': case 'roundabout turn':
-        return { text: st.exit ? `Rotonda, ${st.exit}ª salida` : 'Tomá la rotonda', icon: 'roundabout' };
-      case 'fork': return { text: `Mantenete ${SIDE[m] || ''}`.trim(), icon: m.includes('left') ? 'slight left' : 'slight right' };
-      case 'merge': return { text: 'Incorporate', icon: m.includes('left') ? 'slight left' : m.includes('right') ? 'slight right' : 'straight' };
-      case 'on ramp': return { text: 'Tomá la entrada', icon: ARROWS[m] ? m : 'straight' };
-      case 'off ramp': return { text: 'Tomá la salida', icon: ARROWS[m] ? m : 'slight right' };
+        return { text: st.exit ? `Roundabout, ${ordinal(st.exit)} exit` : 'Enter the roundabout', icon: 'roundabout' };
+      case 'fork': return { text: `Keep ${SIDE[m] || ''}`.trim(), icon: m.includes('left') ? 'slight left' : 'slight right' };
+      case 'merge': return { text: 'Merge', icon: m.includes('left') ? 'slight left' : m.includes('right') ? 'slight right' : 'straight' };
+      case 'on ramp': return { text: 'Take the ramp', icon: ARROWS[m] ? m : 'straight' };
+      case 'off ramp': return { text: 'Take the exit', icon: ARROWS[m] ? m : 'slight right' };
       default:
-        if (m === 'uturn') return { text: 'Pegá la vuelta', icon: 'uturn' };
-        if (m === 'straight') return { text: 'Seguí derecho', icon: 'straight' };
-        if (m.startsWith('slight')) return { text: `Doblá levemente ${SIDE[m]}`, icon: m };
-        return { text: `Doblá ${SIDE[m] || ''}`.trim(), icon: ARROWS[m] ? m : 'straight' };
+        if (m === 'uturn') return { text: 'Make a U-turn', icon: 'uturn' };
+        if (m === 'straight') return { text: 'Continue straight', icon: 'straight' };
+        if (m.startsWith('slight')) return { text: `Bear ${SIDE[m]}`, icon: m };
+        return { text: `Turn ${SIDE[m] || ''}`.trim(), icon: ARROWS[m] ? m : 'straight' };
     }
   }
 
@@ -657,13 +658,13 @@
     if (!q) return;
     const c = S.pos || map.getCenter().toArray();
     const vb = [c[0] - 0.5, c[1] + 0.5, c[0] + 0.5, c[1] - 0.5].join(',');
-    const url = `${NOMINATIM}?format=jsonv2&limit=6&accept-language=es&viewbox=${vb}&q=${encodeURIComponent(q)}`;
+    const url = `${NOMINATIM}?format=jsonv2&limit=6&accept-language=en&viewbox=${vb}&q=${encodeURIComponent(q)}`;
     resultsEl.hidden = false;
-    resultsEl.innerHTML = '<li class="r-sub">Buscando…</li>';
+    resultsEl.innerHTML = '<li class="r-sub">Searching…</li>';
     try {
       const list = await (await fetch(url)).json();
       resultsEl.innerHTML = '';
-      if (!list.length) { resultsEl.innerHTML = '<li class="r-sub">Sin resultados</li>'; return; }
+      if (!list.length) { resultsEl.innerHTML = '<li class="r-sub">No results</li>'; return; }
       list.forEach((it) => {
         const li = document.createElement('li');
         const [name, ...rest] = it.display_name.split(', ');
@@ -678,7 +679,7 @@
         resultsEl.appendChild(li);
       });
     } catch (err) {
-      resultsEl.innerHTML = '<li class="r-sub">Error al buscar</li>';
+      resultsEl.innerHTML = '<li class="r-sub">Search failed</li>';
     }
   });
   searchInput.addEventListener('input', () => { if (!searchInput.value) resultsEl.hidden = true; });
@@ -704,7 +705,7 @@
   function popupContent(m) {
     const div = document.createElement('div');
     div.innerHTML = `<div class="pop-title">${esc(m.name)}</div><div class="pop-cat">${esc(CATEGORIES[m.cat].label)}</div>
-      <div class="pop-actions"><button class="btn primary" data-a="go">Ir</button><button class="btn" data-a="del">Borrar</button></div>`;
+      <div class="pop-actions"><button class="btn primary" data-a="go">Go</button><button class="btn" data-a="del">Delete</button></div>`;
     div.querySelector('[data-a=go]').addEventListener('click', () => { savedEls.get(m.id).togglePopup(); goTo([m.lng, m.lat], m.name); });
     div.querySelector('[data-a=del]').addEventListener('click', () => {
       saved = saved.filter((x) => x.id !== m.id);
@@ -817,8 +818,8 @@
     const layers = ['poi-icons', 'airport-icons'].filter((id) => map.getLayer(id));
     const poi = layers.length ? map.queryRenderedFeatures(box, { layers })[0] : null;
     const dest = poi ? poi.geometry.coordinates.slice() : e.lngLat.toArray();
-    const name = (poi && poi.properties.name) || 'Destino';
-    toast('Calculando ruta…');
+    const name = (poi && poi.properties.name) || 'Destination';
+    toast('Calculating route…');
     goTo(dest, name);
   });
 
@@ -826,23 +827,23 @@
   const btnView = document.getElementById('btn-view');
   btnView.addEventListener('click', () => {
     S.view3d = !S.view3d;
-    btnView.textContent = S.view3d ? 'Vista: 3D' : 'Vista: 2D';
+    btnView.textContent = S.view3d ? 'View: 3D' : 'View: 2D';
     if (!S.follow) map.easeTo({ pitch: S.view3d ? 55 : 0 });
   });
   const btnNorth = document.getElementById('btn-north');
   btnNorth.addEventListener('click', () => {
     S.headingUp = !S.headingUp;
-    btnNorth.textContent = S.headingUp ? 'Orientación: rumbo arriba' : 'Orientación: norte arriba';
+    btnNorth.textContent = S.headingUp ? 'Orientation: heading up' : 'Orientation: north up';
     if (!S.follow) map.easeTo({ bearing: 0 });
-    toast(S.headingUp ? 'Rumbo arriba' : 'Norte arriba');
+    toast(S.headingUp ? 'Heading up' : 'North up');
   });
   document.getElementById('btn-demo').addEventListener('click', () => {
-    if (S.sim) { stopDemo(); toast('Demo detenida'); startGps(); } else startDemo();
+    if (S.sim) { stopDemo(); toast('Demo stopped'); startGps(); } else startDemo();
   });
   const btnDebug = document.getElementById('btn-debug');
   btnDebug.addEventListener('click', () => {
     debugEl.hidden = !debugEl.hidden;
-    btnDebug.textContent = debugEl.hidden ? 'Datos de sensores' : 'Ocultar datos de sensores';
+    btnDebug.textContent = debugEl.hidden ? 'Sensor data' : 'Hide sensor data';
   });
 
   // ---------- Pantalla encendida ----------

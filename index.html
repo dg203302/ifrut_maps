@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -37,16 +37,16 @@
   <div class="top">
     <form class="search" id="search-form" autocomplete="off">
       <span class="brand-mark">iF</span>
-      <input type="search" id="search-input" placeholder="¿A dónde vamos?" enterkeyhint="search">
+      <input type="search" id="search-input" placeholder="Where to?" enterkeyhint="search">
     </form>
     <ul class="results" id="results" hidden></ul>
     <div class="route-card" id="route-card" hidden>
       <svg class="route-flag" viewBox="0 0 32 42"><path d="M16 41S3 25.5 3 15.5a13 13 0 0 1 26 0C29 25.5 16 41 16 41z" fill="#c93cff" stroke="#fff" stroke-width="2"/><path d="M11 9v14M11 9.5h10l-2.5 3.5 2.5 3.5H11" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
       <div class="route-info">
-        <div class="route-name" id="route-name">Destino</div>
+        <div class="route-name" id="route-name">Destination</div>
         <div class="route-meta"><b id="route-dist">—</b> · <span id="route-eta">—</span></div>
       </div>
-      <button class="icon-btn" id="route-clear" title="Quitar ruta">&#x2715;</button>
+      <button class="icon-btn" id="route-clear" title="Clear route">&#x2715;</button>
     </div>
   </div>
 
@@ -54,7 +54,7 @@
   <div class="speedo" id="speedo"><span id="speed-num">0</span> km/h<span class="speed-src" id="speed-src"></span></div>
 
   <!-- Menú ☰ (arriba a la derecha) -->
-  <button class="menu-btn" id="btn-menu" title="Menú" aria-label="Menú">
+  <button class="menu-btn" id="btn-menu" title="Menu" aria-label="Menu">
     <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
   </button>
 
@@ -64,39 +64,39 @@
       <div class="pause-logo">iF</div>
       <nav class="pause-nav">
         <button class="pnav" data-tab="mapa" id="btn-fullmap">
-          <svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z M9 4v13.5 M15 6.5V20"/></svg>Mapa</button>
+          <svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z M9 4v13.5 M15 6.5V20"/></svg>Map</button>
         <button class="pnav active" data-tab="ruta">
-          <svg viewBox="0 0 24 24"><path d="M12 3 19 20l-7-3.5L5 20z"/></svg>Navegación</button>
+          <svg viewBox="0 0 24 24"><path d="M12 3 19 20l-7-3.5L5 20z"/></svg>Navigation</button>
         <button class="pnav" data-tab="ajustes">
-          <svg viewBox="0 0 24 24"><path d="M6 4v16 M12 4v16 M18 4v16"/><path d="M3.5 8h5 M9.5 15h5 M15.5 10h5"/></svg>Ajustes</button>
+          <svg viewBox="0 0 24 24"><path d="M6 4v16 M12 4v16 M18 4v16"/><path d="M3.5 8h5 M9.5 15h5 M15.5 10h5"/></svg>Settings</button>
         <button class="pnav" data-tab="creditos">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6 M12 7.5v.5"/></svg>Créditos</button>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6 M12 7.5v.5"/></svg>Credits</button>
         <button class="pnav" id="btn-resume">
-          <svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6 M4 12h16"/></svg>Volver</button>
+          <svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6 M4 12h16"/></svg>Back</button>
       </nav>
     </aside>
     <section class="pause-main">
       <div class="ptab" data-tab="ruta">
-        <h3>Navegación</h3>
-        <button class="prow" id="btn-clear-route" data-close hidden>Quitar ruta</button>
-        <button class="prow" id="btn-demo" data-close>Modo demo</button>
+        <h3>Navigation</h3>
+        <button class="prow" id="btn-clear-route" data-close hidden>Clear route</button>
+        <button class="prow" id="btn-demo" data-close>Demo mode</button>
       </div>
       <div class="ptab" data-tab="ajustes" hidden>
-        <h3>Ajustes</h3>
-        <button class="prow" id="btn-view">Vista: 3D</button>
-        <button class="prow" id="btn-north">Orientación: rumbo arriba</button>
-        <button class="prow" id="btn-debug">Datos de sensores</button>
+        <h3>Settings</h3>
+        <button class="prow" id="btn-view">View: 3D</button>
+        <button class="prow" id="btn-north">Orientation: heading up</button>
+        <button class="prow" id="btn-debug">Sensor data</button>
       </div>
       <div class="ptab" data-tab="creditos" hidden>
-        <h3>Créditos</h3>
-        <a class="prow" href="https://www.diegogarcia-dev.com.ar" target="_blank" rel="noopener">Hecho por Diego García <span class="prow-sub">diegogarcia-dev.com.ar ↗</span></a>
-        <div class="prow static">Mapas: OpenFreeMap · © OpenStreetMap</div>
-        <div class="prow static">Rutas: OSRM · Búsqueda: Nominatim</div>
+        <h3>Credits</h3>
+        <a class="prow" href="https://www.diegogarcia-dev.com.ar" target="_blank" rel="noopener">Made by Diego García <span class="prow-sub">diegogarcia-dev.com.ar ↗</span></a>
+        <div class="prow static">Maps: OpenFreeMap · © OpenStreetMap</div>
+        <div class="prow static">Routing: OSRM · Rendering: MapLibre</div>
       </div>
     </section>
   </div>
 
-  <button class="recenter" id="btn-recenter" hidden>Recentrar</button>
+  <button class="recenter" id="btn-recenter" hidden>Recenter</button>
 
   <div class="debug" id="debug" hidden></div>
   <div class="toast" id="toast" hidden></div>
@@ -104,21 +104,21 @@
   <!-- Diálogo de marcador -->
   <div class="modal-backdrop" id="modal" hidden>
     <form class="modal" id="marker-form" autocomplete="off">
-      <h2>Nuevo marcador</h2>
-      <input type="text" id="f-name" maxlength="60" placeholder="Nombre (opcional)">
+      <h2>New marker</h2>
+      <input type="text" id="f-name" maxlength="60" placeholder="Name (optional)">
       <div class="cat-grid" id="f-cats"></div>
       <div class="cat-name" id="f-cat-name"></div>
       <div class="modal-actions">
-        <button type="button" class="btn ghost" id="f-cancel">Cancelar</button>
-        <button type="submit" class="btn primary">Guardar</button>
+        <button type="button" class="btn ghost" id="f-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
       </div>
     </form>
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-  <script src="js/icons.js?v=3"></script>
+  <script src="js/icons.js?v=4"></script>
   <script src="js/gps-style.js?v=16"></script>
   <script src="js/sensors.js?v=3"></script>
-  <script src="js/gps.js?v=28"></script>
+  <script src="js/gps.js?v=29"></script>
 </body>
 </html>

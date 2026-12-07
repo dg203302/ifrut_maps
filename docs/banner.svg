@@ -11,36 +11,36 @@
 
   <rect width="1280" height="420" fill="url(#bg)"/>
 
-  <!-- Texto -->
+  <!-- Text -->
   <text x="84" y="150" font-family="Oswald, 'Arial Narrow', Impact, sans-serif" font-size="40" font-weight="600"
         fill="none" stroke="#e58bbf" stroke-width="1.6" letter-spacing="1">iF</text>
   <text x="80" y="238" font-family="Oswald, 'Arial Narrow', Impact, sans-serif" font-size="92" font-weight="700"
         fill="#ffffff" letter-spacing="2">IFRUT <tspan fill="#f2559f">GPS</tspan></text>
   <text x="84" y="290" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#c9c9d6">
-    GPS para el auto con estilo de minimapa de videojuego.</text>
+    A car GPS styled like a video game minimap.</text>
   <text x="84" y="326" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" fill="#c9c9d6">
-    Zoom automático con GPS + acelerómetro.</text>
+    Speed-based zoom with GPS + accelerometer.</text>
 
-  <!-- Minimapa ilustrado -->
+  <!-- Illustrated minimap -->
   <g clip-path="url(#mini)">
     <rect x="820" y="40" width="380" height="340" fill="#a6a7aa"/>
-    <!-- manzanas -->
+    <!-- blocks -->
     <g fill="#9b9ca0">
       <path d="M820 40h120l-30 120H820z"/>
       <path d="M1010 40h190v110h-215z"/>
       <path d="M820 210h80l-18 170H820z"/>
       <path d="M965 215h235v165H945z"/>
     </g>
-    <!-- calles en perspectiva -->
+    <!-- streets in perspective -->
     <path d="M945 40h70l60 340H880z" fill="#d2d3d5"/>
     <path d="M820 165h380v48H820z" fill="#cbcccf"/>
-    <!-- ruta -->
+    <!-- route -->
     <path d="M985 300 L 975 205 Q 972 188 990 188 L 1200 188" fill="none" stroke="#f2559f" stroke-width="30"
           stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- jugador -->
+    <!-- player -->
     <circle cx="988" cy="338" r="17" fill="#2b2c30" stroke="#fff" stroke-width="2.5"/>
     <path d="M988 327 996 346 988 341.5 980 346z" fill="#fff"/>
-    <!-- norte y destino en el borde -->
+    <!-- north and destination on the edge -->
     <circle cx="1180" cy="92" r="12" fill="#f2559f" stroke="#fff" stroke-width="2.5"/>
     <circle cx="980" cy="62" r="11" fill="#111"/>
     <text x="980" y="67" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#fff">N</text>
