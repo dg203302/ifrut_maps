@@ -1,8 +1,8 @@
 /*
- * Estilos del mapa para datos de OpenStreetMap (esquema OpenMapTiles, servido
- * gratis por OpenFreeMap). Un solo tema, el minimapa, con dos paletas sobre las
- * mismas capas: "mini" (gris claro, de día) y "miniNoche" (violeta, de noche).
- * Cambiar de paleta es solo cambiar colores (no hace falta recargar el mapa).
+ * Map style for OpenStreetMap data (OpenMapTiles schema, served for free by
+ * OpenFreeMap). A single theme, the minimap, with two palettes over the same
+ * layers: "mini" (light gray, daytime) and "miniNoche" (purple, night).
+ * Switching palettes only changes colors (no need to reload the map).
  */
 (function () {
   const PALETTES = {
@@ -20,7 +20,7 @@
     }
   };
 
-  // Minimapa de noche: tonos violeta oscuro con calles malva (medido del gameplay)
+  // Night minimap: dark purple tones with mauve streets (measured from gameplay)
   PALETTES.miniNoche = Object.assign({}, PALETTES.mini, {
     land: '#34314a', urban: '#38354e', industrial: '#33304a', park: '#31354a', wood: '#2f3348', grass: '#33374b',
     sand: '#4a4659', water: '#23233d', waterEdge: '#2d2d4b',
@@ -33,10 +33,10 @@
 
   const is = (prop, vals) => ['match', ['get', prop], vals, true, false];
   const notTunnel = ['!=', ['get', 'brunnel'], 'tunnel'];
-  let RS = 1; // escala del ancho de calles del tema actual
-  let RB = 0; // difuminado de los bordes de las calles
-  // Después del último valor sigue creciendo x2 por nivel (tamaño real) hasta z22,
-  // para que con el zoom muy cercano del minimapa las calles no queden finitas.
+  let RS = 1; // road width scale for the current theme
+  let RB = 0; // road edge blur
+  // After the last stop it keeps doubling per level (true size) up to z22, so roads
+  // don't look thin at the minimap's very close zoom.
   const width = (stops) => {
     const s = stops.map(([z, w]) => [z, w * RS]);
     const [lz, lw] = s[s.length - 1];
@@ -45,18 +45,18 @@
   };
   const vis = (on) => (on ? 'visible' : 'none');
 
-  // Las rampas y enlaces (ramp = 1) van más angostos que la vía principal
+  // Ramps and links (ramp = 1) are narrower than the main road
   const RAMP = ['case', ['==', ['get', 'ramp'], 1], 0.5, 1];
 
   function road(id, classes, color, stops, minzoom, extra) {
     const wExpr = width(stops);
-    // Multiplicar cada valor de la interpolación por el factor de rampa
+    // Multiply each interpolation output by the ramp factor
     for (let i = 4; i < wExpr.length; i += 2) wExpr[i] = ['*', wExpr[i], RAMP];
     return {
       id, type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: minzoom || 0,
-      // Se incluyen túneles para que no queden tramos cortados con puntas sueltas
+      // Tunnels are included so roads don't break into loose stubs
       filter: is('class', classes),
-      // Extremos rectos: con punta redonda quedaban "gotas" en los cruces
+      // Butt caps: round caps left "blobs" at intersections
       layout: { 'line-cap': 'butt', 'line-join': 'round' },
       paint: Object.assign({ 'line-color': color, 'line-width': wExpr }, extra || {})
     };
@@ -97,12 +97,12 @@
         filter: is('class', ['runway', 'taxiway']),
         paint: { 'line-color': C.runway, 'line-width': width([[11, 2], [17, 60]]) } },
 
-      // Edificios planos debajo de las calles (minimapa)
+      // Flat buildings under the roads (minimap)
       { id: 'building-flat', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14,
         layout: { visibility: vis(!!C.flatBuildings) },
         paint: { 'fill-color': C.bFlat || C.bLow, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 16, 1] } },
 
-      // Veredas y senderos: el minimapa del juego no los muestra
+      // Sidewalks and paths: the game minimap doesn't show them
       Object.assign(road('road-path', ['path', 'track'], C.path, [[15, 0.6], [19, 2]], 15, { 'line-dasharray': [2, 2], 'line-opacity': 0.6 }),
         { layout: { 'line-cap': 'butt', 'line-join': 'round', visibility: vis(!C.hidePaths) } }),
       road('road-service', ['service'], C.service, [[14, 0.5], [19, 8]], 14),
@@ -125,7 +125,7 @@
           'fill-extrusion-vertical-gradient': true
         } },
 
-      // Capa invisible para saber en qué calle estás
+      // Invisible layer to find out which street you're on
       { id: 'road-name-hit', type: 'line', source: 'omt', 'source-layer': 'transportation_name', minzoom: 12,
         paint: { 'line-opacity': 0, 'line-width': 14 } },
 
@@ -159,22 +159,22 @@
     ];
   }
 
-  /** Capas que se agregan después de cargar los iconos (ruta + POI). */
+  /** Layers added after the icons load (route + POIs). */
   function overlayLayers(C) {
         const POI = window.IFRUT_POI_MAP;
     return [
-      // Línea guía: una sola banda lisa, sin borde ni brillo, que escala con la calle
+      // Guide line: a single flat band, no casing or glow, scaling with the road
       { id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': C.routeLine,
           'line-width': ['interpolate', ['exponential', 1.8], ['zoom'], 12, 3, 16, 8, 18, 18, 20, 42, 21, 64, 22, 96] } },
-      // Destino: punto plano sobre la calle, algo más ancho que la línea guía
+      // Destination: a flat dot on the street, a bit wider than the guide line
       { id: 'dest-dot', type: 'circle', source: 'dest',
         paint: { 'circle-color': C.routeLine, 'circle-stroke-color': '#ffffff',
           'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'map',
           'circle-radius': ['interpolate', ['exponential', 1.8], ['zoom'], 12, 3, 16, 7, 18, 15, 20, 35, 21, 53, 22, 80],
           'circle-stroke-width': ['interpolate', ['exponential', 1.8], ['zoom'], 12, 1.5, 16, 2, 18, 3, 20, 6, 21, 8, 22, 12] } },
       { id: 'poi-icons', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 14.5,
-        // Pocos iconos, como en el juego: solo los más importantes de cada zona
+        // Few icons, like in the game: only the most important in each area
         filter: ['all', ['match', ['get', 'class'], Object.keys(POI), true, false], ['<=', ['coalesce', ['get', 'rank'], 99], 12]],
         layout: {
           'icon-image': ['concat', 'blip-', ['match', ['get', 'class'], ...Object.entries(POI).flat(), 'poi']],
@@ -206,7 +206,7 @@
     return overlayLayers(PALETTES[theme] || PALETTES.mini);
   };
 
-  /** Cambia los colores de un mapa ya cargado al tema indicado. */
+  /** Switches an already loaded map's colors to the given theme. */
   window.IFRUT_APPLY_THEME = function (map, theme) {
     const C = PALETTES[theme] || PALETTES.mini;
     const layers = baseLayers(C).concat(overlayLayers(C));
@@ -220,7 +220,7 @@
     if (map.setSky) map.setSky(C.sky);
   };
 
-  // Clase de POI de OpenMapTiles → categoría de icono de iFrut
+  // OpenMapTiles POI class → iFrut icon category
   window.IFRUT_POI_MAP = {
     shop: 'tienda', grocery: 'tienda', convenience: 'tienda', alcohol_shop: 'tienda',
     clothing_store: 'ropa', shoe_shop: 'ropa', jewelry: 'ropa',

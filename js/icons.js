@@ -1,13 +1,13 @@
 /*
- * Iconos estilo "blip" (originales, dibujados a mano en SVG).
- * Cada glifo se dibuja en una caja de 24x24 y se centra dentro de un
- * círculo oscuro con un anillo del color de la categoría.
+ * "Blip" style icons (original, hand-drawn in SVG).
+ * Each glyph is drawn in a 24x24 box and centered inside a dark circle
+ * with a ring in the category color.
  */
 (function () {
   const S = 'stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"';
 
   const CATEGORIES = {
-    // ---- Tiendas ----
+    // ---- Shops ----
     tienda: {
       label: '24h store', group: 'Shops', color: '#3ddc84',
       glyph: `<path d="M5 8h14l-1.2 13H6.2z" fill="#fff"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" ${S}/>`
@@ -33,7 +33,7 @@
       glyph: `<path d="M4 11.5 6.3 6h11.4l2.3 5.5h.5V18h-2v2h-3v-2H8.5v2h-3v-2h-2v-6.5z" fill="#fff"/><path d="M7 11.2 8.3 8h7.4l1.3 3.2z" fill="#0c0f14"/><circle cx="7.3" cy="14.6" r="1.3" fill="#0c0f14"/><circle cx="16.7" cy="14.6" r="1.3" fill="#0c0f14"/>`
     },
 
-    // ---- Servicios ----
+    // ---- Services ----
     gasolinera: {
       label: 'Gas station', group: 'Services', color: '#ffab40',
       glyph: `<rect x="4" y="3" width="10" height="18" rx="1.5" fill="#fff"/><rect x="6" y="5.5" width="6" height="4.5" rx=".6" fill="#0c0f14"/><path d="M14 8h2.5l2.5 2.5v7.5a1.5 1.5 0 0 1-3 0v-4h-2" ${S} stroke-width="1.8"/>`
@@ -59,7 +59,7 @@
       glyph: `<path d="M12 3 21 11h-2.8v10h-4.3v-6h-3.8v6H5.8V11H3z" fill="#fff"/>`
     },
 
-    // ---- Ocio ----
+    // ---- Leisure ----
     comida: {
       label: 'Food', group: 'Leisure', color: '#ff9100',
       glyph: `<path d="M7 2.5v19M4.5 2.5v5a2.5 2.5 0 0 0 5 0v-5M17 21.5V2.5c-2.5 1-3.5 4-3.5 8.5H17" ${S}/>`
@@ -73,7 +73,7 @@
       glyph: `<path d="M3 11a9 9 0 0 1 18 0z" fill="#fff"/><path d="M12 11v10M8 21h8" ${S}/>`
     },
 
-    // ---- Transporte ----
+    // ---- Transport ----
     aeropuerto: {
       label: 'Airport', group: 'Transport', color: '#80d8ff',
       glyph: `<path d="M21 15.5v-2l-8-5V4a1.5 1.5 0 0 0-3 0v4.5l-8 5v2l8-2.5v5L8 19.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" fill="#fff" transform="translate(.5 0)"/>`
@@ -83,7 +83,7 @@
       glyph: `<circle cx="12" cy="5" r="2.2" ${S}/><path d="M12 7.2v14M7.5 11h9M4.5 13.5a7.5 7.5 0 0 0 15 0" ${S}/>`
     },
 
-    // ---- Puntos ----
+    // ---- Points ----
     mision: {
       label: 'Mission', group: 'Points', color: '#ffea00',
       glyph: `<path d="m12 2.5 2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z" fill="#fff"/>`
@@ -98,7 +98,7 @@
     }
   };
 
-  /** SVG de un blip para una categoría. */
+  /** Blip SVG for a category. */
   function blipSVG(catId) {
     const c = CATEGORIES[catId] || CATEGORIES.poi;
     return `<svg class="blip" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
@@ -107,7 +107,7 @@
     </svg>`;
   }
 
-  /** Marcador de punto de ruta (waypoint). */
+  /** Waypoint marker. */
   function waypointSVG() {
     return `<svg viewBox="0 0 32 42" xmlns="http://www.w3.org/2000/svg">
       <path d="M16 41C16 41 3 25.5 3 15.5a13 13 0 0 1 26 0C29 25.5 16 41 16 41z" fill="#c93cff" stroke="#fff" stroke-width="2"/>

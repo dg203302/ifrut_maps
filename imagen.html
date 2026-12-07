@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,22 +8,22 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div id="map"></div>
   <div class="vignette"></div>
 
-  <!-- Barra superior estilo menú de pausa -->
+  <!-- Top bar in pause-menu style -->
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark">iF</span>
       <span class="brand-name">iFrut <b>Maps</b></span>
     </div>
     <nav class="tabs">
-      <button class="tab active" data-tab="mapa">Mapa</button>
-      <button class="tab" data-tab="lista">Marcadores</button>
-      <button class="tab" data-tab="datos">Datos</button>
+      <button class="tab active" data-tab="mapa">Map</button>
+      <button class="tab" data-tab="lista">Markers</button>
+      <button class="tab" data-tab="datos">Data</button>
     </nav>
     <div class="clock">
       <span id="clock-day"></span>
@@ -31,88 +31,88 @@
     </div>
   </header>
 
-  <!-- Panel lateral izquierdo: lista de marcadores / datos -->
+  <!-- Left side panel: marker list / data -->
   <aside class="side-panel" id="panel-lista" hidden>
-    <h2>Marcadores <span class="count" id="list-count">0</span></h2>
-    <input type="search" id="list-search" placeholder="Buscar por nombre o nota…">
+    <h2>Markers <span class="count" id="list-count">0</span></h2>
+    <input type="search" id="list-search" placeholder="Search by name or note…">
     <ul class="marker-list" id="marker-list"></ul>
   </aside>
 
   <aside class="side-panel" id="panel-datos" hidden>
-    <h2>Datos</h2>
+    <h2>Data</h2>
     <section>
-      <h3>Imagen del mapa</h3>
-      <p class="muted">Cargá la imagen del mapa que quieras usar (JPG, PNG o WEBP). Se guarda en este navegador. También podés dejarla en <code>assets/map.jpg</code>.</p>
+      <h3>Map image</h3>
+      <p class="muted">Load the map image you want to use (JPG, PNG or WEBP). It is saved in this browser. You can also put it at <code>assets/map.jpg</code>.</p>
       <label class="btn">
         <input type="file" id="map-file" accept="image/*" hidden>
         Cargar imagen…
       </label>
-      <button class="btn ghost" id="map-reset">Volver al mapa por defecto</button>
+      <button class="btn ghost" id="map-reset">Back to the default map</button>
     </section>
     <section>
-      <h3>Marcadores</h3>
-      <button class="btn" id="export-json">Exportar JSON</button>
+      <h3>Markers</h3>
+      <button class="btn" id="export-json">Export JSON</button>
       <label class="btn">
         <input type="file" id="import-json" accept="application/json,.json" hidden>
         Importar JSON…
       </label>
-      <button class="btn danger" id="clear-all">Borrar todos</button>
+      <button class="btn danger" id="clear-all">Delete all</button>
     </section>
   </aside>
 
-  <!-- Leyenda -->
+  <!-- Legend -->
   <aside class="legend" id="legend">
     <div class="legend-head">
-      <h2>Leyenda</h2>
+      <h2>Legend</h2>
       <div class="legend-actions">
-        <button class="link" id="show-all">Todo</button>
-        <button class="link" id="hide-all">Nada</button>
-        <button class="icon-btn" id="legend-toggle" title="Ocultar leyenda (L)">&#x2715;</button>
+        <button class="link" id="show-all">All</button>
+        <button class="link" id="hide-all">None</button>
+        <button class="icon-btn" id="legend-toggle" title="Hide legend (L)">&#x2715;</button>
       </div>
     </div>
     <div class="legend-body" id="legend-body"></div>
   </aside>
-  <button class="legend-open" id="legend-open" title="Mostrar leyenda (L)" hidden>Leyenda</button>
+  <button class="legend-open" id="legend-open" title="Show legend (L)" hidden>Legend</button>
 
-  <!-- Botón de colocar -->
-  <button class="fab" id="place-btn" title="Colocar marcador (M)">+</button>
+  <!-- Place button -->
+  <button class="fab" id="place-btn" title="Place marker (M)">+</button>
 
-  <!-- Barra inferior -->
+  <!-- Bottom bar -->
   <footer class="bottombar">
     <div class="coords" id="coords">X — · Y —</div>
     <div class="hints">
-      <span><kbd>Clic der.</kbd> Colocar marcador</span>
-      <span><kbd>Shift</kbd>+<kbd>Clic</kbd> Punto de ruta</span>
-      <span><kbd>Rueda</kbd> Zoom</span>
-      <span><kbd>L</kbd> Leyenda</span>
+      <span><kbd>Right-click</kbd> Place marker</span>
+      <span><kbd>Shift</kbd>+<kbd>Click</kbd> Waypoint</span>
+      <span><kbd>Wheel</kbd> Zoom</span>
+      <span><kbd>L</kbd> Legend</span>
     </div>
   </footer>
 
   <div class="toast" id="toast" hidden></div>
 
-  <!-- Diálogo de marcador -->
+  <!-- Marker dialog -->
   <div class="modal-backdrop" id="modal" hidden>
     <form class="modal" id="marker-form" autocomplete="off">
-      <h2 id="modal-title">Nuevo marcador</h2>
+      <h2 id="modal-title">New marker</h2>
       <label>Nombre
-        <input type="text" id="f-name" maxlength="60" required placeholder="Ej: Tienda de la esquina">
+        <input type="text" id="f-name" maxlength="60" required placeholder="e.g. Corner store">
       </label>
-      <label>Categoría</label>
+      <label>Category</label>
       <div class="cat-grid" id="f-cats"></div>
       <label>Nota
-        <textarea id="f-note" rows="3" maxlength="400" placeholder="Opcional"></textarea>
+        <textarea id="f-note" rows="3" maxlength="400" placeholder="Optional"></textarea>
       </label>
       <div class="modal-actions">
-        <button type="button" class="btn danger" id="f-delete" hidden>Borrar</button>
+        <button type="button" class="btn danger" id="f-delete" hidden>Delete</button>
         <span class="spacer"></span>
-        <button type="button" class="btn ghost" id="f-cancel">Cancelar</button>
-        <button type="submit" class="btn primary">Guardar</button>
+        <button type="button" class="btn ghost" id="f-cancel">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
       </div>
     </form>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="js/icons.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/icons.js?v=5"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

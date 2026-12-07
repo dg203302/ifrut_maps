@@ -1,14 +1,14 @@
 /*
- * Sensores: GPS + acelerómetro.
+ * Sensors: GPS + accelerometer.
  *
- * El acelerómetro solo no sirve para medir velocidad (el error crece en segundos
- * y no sabemos cómo está montado el teléfono). Por eso:
- *   - La velocidad base es la del GPS (≈1 lectura por segundo).
- *   - El acelerómetro aprende solo cuál es el eje "hacia adelante" del auto,
- *     comparando sus lecturas con los cambios de velocidad del GPS.
- *   - Una vez aprendido, integra la aceleración entre lecturas del GPS para que
- *     la velocidad (y el zoom) reaccionen al instante al acelerar o frenar.
- *   - Cada lectura nueva del GPS corrige el desvío acumulado.
+ * The accelerometer alone can't measure speed (the error grows within seconds
+ * and we don't know how the phone is mounted). So:
+ *   - The base speed comes from the GPS (≈1 fix per second).
+ *   - The accelerometer learns by itself which axis points "forward" in the car,
+ *     by comparing its readings with the GPS speed changes.
+ *   - Once learned, it integrates acceleration between GPS fixes so the speed
+ *     (and the zoom) react instantly when speeding up or braking.
+ *   - Every new GPS fix corrects the accumulated drift.
  */
 (function () {
   'use strict';
@@ -17,14 +17,14 @@
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
   const Fusion = {
-    v: 0,            // velocidad fusionada (m/s)
-    vGps: 0,         // última velocidad del GPS (m/s)
-    tGps: 0,         // momento de esa lectura (ms)
-    axis: null,      // eje "adelante" aprendido, en coordenadas del teléfono
-    axisConf: 0,     // cuántas veces se confirmó el eje
-    aLong: 0,        // aceleración longitudinal filtrada (m/s²)
-    imu: false,      // ¿llegan datos del acelerómetro?
-    still: false,    // ¿el teléfono está quieto?
+    v: 0,            // fused speed (m/s)
+    vGps: 0,         // latest GPS speed (m/s)
+    tGps: 0,         // time of that fix (ms)
+    axis: null,      // learned "forward" axis, in phone coordinates
+    axisConf: 0,     // how many times the axis was confirmed
+    aLong: 0,        // filtered longitudinal acceleration (m/s²)
+    imu: false,      // is accelerometer data arriving?
+    still: false,    // is the phone still?
     gravity: null,
     accSum: [0, 0, 0],
     accN: 0,
@@ -35,14 +35,14 @@
       this.accSum = [0, 0, 0]; this.accN = 0;
     },
 
-    /** ¿Se está usando el acelerómetro para la velocidad? */
+    /** Is the accelerometer being used for speed? */
     active() { return this.imu && this.axisConf >= 2; },
 
     onGps(v, t) {
       if (v == null || !isFinite(v)) return;
       const dt = (t - this.tGps) / 1000;
       if (this.tGps && dt > 0.3 && dt < 5 && this.accN > 5) {
-        const dv = (v - this.vGps) / dt;                 // aceleración según el GPS
+        const dv = (v - this.vGps) / dt;                 // acceleration according to the GPS
         const mean = this.accSum.map((s) => s / this.accN);
         const mag = norm(mean);
         if (Math.abs(dv) > 0.6 && mag > 0.35) {
@@ -66,11 +66,11 @@
       this.accN = 0;
       this.vGps = v;
       this.tGps = t;
-      // Corrección: con acelerómetro mezclamos, sin él tomamos el GPS
+      // Correction: blend when there's an accelerometer, otherwise take the GPS
       this.v = this.active() ? this.v + (v - this.v) * 0.7 : v;
     },
 
-    /** Evento DeviceMotion (o uno simulado con la misma forma). */
+    /** DeviceMotion event (or a simulated one with the same shape). */
     onMotion(e) {
       let a = e.acceleration;
       let x, y, z;
@@ -79,7 +79,7 @@
       } else {
         const g = e.accelerationIncludingGravity;
         if (!g || g.x == null) return;
-        // Filtro paso alto casero para sacar la gravedad
+        // Simple high-pass filter to remove gravity
         const raw = [g.x, g.y, g.z];
         this.gravity = this.gravity ? this.gravity.map((v, i) => v * 0.92 + raw[i] * 0.08) : raw;
         x = raw[0] - this.gravity[0]; y = raw[1] - this.gravity[1]; z = raw[2] - this.gravity[2];
@@ -89,7 +89,7 @@
       this.accSum[0] += x; this.accSum[1] += y; this.accSum[2] += z;
       this.accN++;
 
-      // Detección de quietud por varianza
+      // Stillness detection by variance
       this.magBuf.push(norm(vec));
       if (this.magBuf.length > 60) this.magBuf.shift();
       if (this.magBuf.length >= 30) {
@@ -101,12 +101,12 @@
       if (this.axis) this.aLong = this.aLong * 0.8 + dot(vec, this.axis) * 0.2;
     },
 
-    /** Se llama en cada cuadro de animación. */
+    /** Called on every animation frame. */
     tick(dt) {
       const gpsAge = (Date.now() - this.tGps) / 1000;
       if (this.active()) {
-        this.v += this.aLong * dt;                                  // predicción
-        // Corrección hacia lo que el GPS "debería" estar marcando ahora
+        this.v += this.aLong * dt;                                  // prediction
+        // Pull toward what the GPS "should" be reading now
         const vPred = Math.max(0, this.vGps + this.aLong * Math.min(gpsAge, 2));
         const pull = gpsAge < 3 ? 1.2 : 0.15;
         this.v += (vPred - this.v) * Math.min(1, dt * pull);
@@ -119,7 +119,7 @@
     }
   };
 
-  // ---------- Utilidades geográficas ----------
+  // ---------- Geo utilities ----------
   const R = 6371008.8;
   const rad = (d) => (d * Math.PI) / 180;
   const deg = (r) => (r * 180) / Math.PI;
@@ -145,7 +145,7 @@
       const lng2 = lng1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
       return [deg(lng2), deg(lat2)];
     },
-    /** Punto más cercano de una línea: { index, point, dist, along } */
+    /** Nearest point on a line: { index, point, dist, along } */
     nearestOnLine(line, p) {
       let best = { index: 0, point: line[0], dist: Infinity, along: 0 };
       let acc = 0;
@@ -171,7 +171,7 @@
       for (let i = 0; i < line.length - 1; i++) s += Geo.distance(line[i], line[i + 1]);
       return s;
     },
-    /** Punto a cierta distancia a lo largo de la línea, con su rumbo. */
+    /** Point at a given distance along the line, with its bearing. */
     alongLine(line, dist) {
       let acc = 0;
       for (let i = 0; i < line.length - 1; i++) {
@@ -188,17 +188,17 @@
     }
   };
 
-  // ---------- Simulador (modo demo) ----------
+  // ---------- Simulator (demo mode) ----------
   /**
-   * Recorre una línea simulando un auto: acelera, frena en las curvas, para en
-   * "semáforos". Genera lecturas de GPS (1 Hz, con ruido) y de acelerómetro (30 Hz,
-   * con el teléfono montado torcido) por los mismos caminos que los sensores reales.
+   * Drives along a line simulating a car: it speeds up, brakes for curves and stops
+   * at "traffic lights". It produces GPS fixes (1 Hz, noisy) and accelerometer data
+   * (30 Hz, phone mounted at an angle) through the same paths as the real sensors.
    */
   function Simulator(line, onFix, onMotion, onEnd) {
     const total = Geo.lineLength(line);
     let s = 0, v = 0, a = 0, stopUntil = 0, nextStop = 500 + Math.random() * 400;
     let timer = null, gpsTimer = null, last = performance.now();
-    // Montaje del teléfono: el eje "adelante" del auto apunta a este vector del teléfono
+    // Phone mount: the car's "forward" axis points along this phone vector
     const mount = [0.25, 0.85, -0.46];
     const mn = norm(mount);
     const fwd = mount.map((c) => c / mn);
@@ -210,8 +210,8 @@
       return d > 180 ? 360 - d : d;
     }
 
-    // Avanza en pasos fijos de 33 ms según el tiempo real transcurrido, así
-    // la simulación sigue bien aunque el navegador frene los temporizadores.
+    // Advances in fixed 33 ms steps based on real elapsed time, so the
+    // simulation stays correct even when the browser throttles timers.
     function step() {
       const now = performance.now();
       let elapsed = Math.min(2, (now - last) / 1000);

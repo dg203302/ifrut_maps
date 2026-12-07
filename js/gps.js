@@ -5,17 +5,17 @@
   const { Fusion, Geo, Simulator } = window.IFRUT_SENSORS;
 
   const DEFAULT_CENTER = [-80.1918, 25.7743]; // Miami
-  // Velocidad (km/h) → zoom / inclinación de la cámara, por tema
+  // Speed (km/h) → camera zoom / pitch, per theme
   const CAMERA = {
-    // Minimapa: muy cerca, a nivel de calle, y bien inclinado
+    // Minimap: very close, at street level, and steeply tilted
     mini: {
-      // Medido del gameplay: se ven solo 1 o 2 calles, la calle ocupa casi la mitad del ancho
+      // Measured from gameplay: only 1 or 2 streets visible, the road takes almost half the width
       zoom: [[0, 21.2], [20, 21.0], [40, 20.7], [60, 20.4], [90, 20.0], [120, 19.7], [150, 19.4]],
       pitch: [[0, 50], [60, 54], [120, 57]],
       padTop: 0.52
     }
   };
-  localStorage.removeItem('ifrut.gps.theme'); // ya no hay tema noche
+  localStorage.removeItem('ifrut.gps.theme'); // the night theme was removed
   const MARKERS_KEY = 'ifrut.gps.markers.v1';
   const OSRM = 'https://router.project-osrm.org/route/v1/driving/';
   const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
@@ -26,7 +26,7 @@
     headingUp: true,
     view3d: true,
     fix: null,             // { pos:[lng,lat], t, heading }
-    pos: null,             // posición suavizada que se dibuja
+    pos: null,             // smoothed position that gets drawn
     heading: 0,
     cam: { zoom: 16, pitch: 55, bearing: 0 },
     userZoomUntil: 0,
@@ -41,12 +41,12 @@
   };
   document.body.classList.toggle('mini', S.theme === 'mini');
 
-  // El minimapa cambia a la paleta violeta de noche según la hora, como en el juego
+  // The minimap switches to the purple night palette by time of day, like in the game
   const isNight = () => { const h = new Date().getHours(); return h >= 19 || h < 7; };
   const palette = () => (isNight() ? 'miniNoche' : 'mini');
   S.palette = palette();
 
-  // ---------- Mapa ----------
+  // ---------- Map ----------
   const map = new maplibregl.Map({
     container: 'map',
     style: window.IFRUT_STYLE(S.palette),
@@ -62,7 +62,7 @@
   window.ifrutMap = map;
 
   const PLAYER_SVG = {
-    // Minimapa: círculo oscuro con borde blanco y flecha blanca
+    // Minimap: dark circle with a white border and a white arrow
     mini: `<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="17" fill="#2b2c30" stroke="#fff" stroke-width="2.5"/>
       <path d="M22 11 30 30 22 25.5 14 30z" fill="#fff" stroke-linejoin="round"/></svg>`
   };
@@ -71,15 +71,15 @@
   const player = new maplibregl.Marker({ element: playerEl, rotationAlignment: 'map', pitchAlignment: 'map' });
 
 
-  // 'style.load' y no 'load': con la cámara inclinada 'load' espera a que bajen
-  // todos los mosaicos hasta el horizonte y la ruta tardaba en aparecer.
+  // 'style.load', not 'load': with a tilted camera 'load' waits for every tile up to
+  // the horizon to download, and the route took too long to appear.
   map.once('style.load', async () => {
     map.addSource('route', { type: 'geojson', data: S.route ? routeGeo(S.route.line) : emptyLine() });
     map.addSource('dest', { type: 'geojson', data: destGeo() });
     await addBlipImages();
     window.IFRUT_OVERLAY(S.palette).forEach((l) => map.addLayer(l));
     renderSavedMarkers();
-    // Créditos del mapa plegados en el ícono (i) para no tapar el HUD
+    // Map attribution collapsed into the (i) icon so it doesn't cover the HUD
     setTimeout(() => document.querySelectorAll('.maplibregl-ctrl-attrib').forEach((el) => el.classList.remove('maplibregl-compact-show')), 500);
   });
   const destGeo = () => (S.route
@@ -87,12 +87,12 @@
     : { type: 'FeatureCollection', features: [] });
   const routeGeo = (coords) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords } });
 
-  // ---------- Temas ----------
+  // ---------- Themes ----------
   function applyThemeUi() {
     const mini = S.theme === 'mini';
     document.body.classList.toggle('mini', mini);
     playerEl.innerHTML = PLAYER_SVG[S.theme];
-    // En el minimapa la flecha queda "parada" mirando a la cámara, como en el juego
+    // On the minimap the arrow "stands up" facing the camera, like in the game
     player.setPitchAlignment(mini ? 'viewport' : 'map');
     player.setRotationAlignment(mini ? 'viewport' : 'map');
     if (!mini) {
@@ -113,7 +113,7 @@
   document.body.classList.toggle('night', S.palette === 'miniNoche');
   setInterval(() => refreshPalette(false), 60000);
 
-  /** Convierte los iconos SVG en imágenes del mapa. */
+  /** Turns the SVG icons into map images. */
   function addBlipImages() {
     const jobs = Object.keys(CATEGORIES).map((id) => new Promise((resolve) => {
       const img = new Image(64, 64);
@@ -125,16 +125,16 @@
     return Promise.all(jobs);
   }
 
-  // ---------- Arranque: el GPS empieza solo, sin pantalla de inicio ----------
+  // ---------- Startup: GPS starts on its own, no start screen ----------
   window.addEventListener('devicemotion', (e) => { if (S.source === 'gps') Fusion.onMotion(e); });
-  // iOS pide permiso para el acelerómetro solo después de un toque: se pide en el primero
+  // iOS only asks for accelerometer access after a tap: ask on the first one
   document.addEventListener('pointerdown', async () => {
     try {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         const r = await DeviceMotionEvent.requestPermission();
         if (r !== 'granted') toast('No accelerometer: zoom will use GPS only');
       }
-    } catch (e) { /* sin permiso */ }
+    } catch (e) { /* no permission */ }
   }, { once: true });
   setTimeout(startGps, 0);
 
@@ -150,7 +150,7 @@
     if (S.watchId != null) navigator.geolocation.clearWatch(S.watchId);
     S.watchId = navigator.geolocation.watchPosition(onFix, (err) => {
       toast(err.code === 1 ? 'Location permission denied' : 'Could not get your location');
-      // Sin ubicación: dejar el mapa a una altura normal para poder explorarlo
+      // No location: leave the map at a normal zoom so it can be explored
       if (!S.pos && S.source === 'gps') {
         if (err.code === 1) stopGps();
         setFollow(false);
@@ -185,13 +185,13 @@
     updateRouteProgress(pos);
   }
 
-  // ---------- Modo demo ----------
+  // ---------- Demo mode ----------
   async function startDemo() {
     stopGps();
     stopDemo();
     S.source = 'demo';
     Fusion.reset();
-    Fusion.axis = null; Fusion.axisConf = 0; // que aprenda el eje desde cero
+    Fusion.axis = null; Fusion.axisConf = 0; // relearn the axis from scratch
     setFollow(true);
     let line = S.route && S.route.line;
     if (!line) {
@@ -220,7 +220,7 @@
     if (S.source === 'gps') S.source = null;
   }
 
-  // ---------- Bucle de cámara ----------
+  // ---------- Camera loop ----------
   const interp = (curve, x) => {
     if (x <= curve[0][0]) return curve[0][1];
     for (let i = 1; i < curve.length; i++) {
@@ -241,19 +241,19 @@
     Fusion.tick(dt);
 
     if (S.fix && S.pos) {
-      // Predicción entre lecturas del GPS con la velocidad fusionada
+      // Prediction between GPS fixes using the fused speed
       const since = Math.min(1.5, (Date.now() - S.fix.t) / 1000);
       const target = Geo.destination(S.fix.pos, S.fix.heading, Fusion.v * since);
       const k = ease(dt, 5);
       S.pos = [S.pos[0] + (target[0] - S.pos[0]) * k, S.pos[1] + (target[1] - S.pos[1]) * k];
       S.heading = angleLerp(S.heading, S.fix.heading, ease(dt, 4));
       const mini = S.theme === 'mini';
-      // Pegar la flecha a la ruta si estamos cerca (el GPS tiene error de unos metros)
+      // Snap the arrow to the route when close (GPS is off by a few meters)
       let draw = S.pos;
       if (S.route) {
         const near = Geo.nearestOnLine(S.route.line, S.pos);
         S.near = near;
-        // Hasta 20 m: encima de la ruta y con su dirección. De 20 a 40 m: transición.
+        // Up to 20 m: on the route with its bearing. From 20 to 40 m: blend.
         const t = near.dist < 20 ? 1 : Math.max(0, 1 - (near.dist - 20) / 20);
         if (t > 0) {
           draw = [S.pos[0] + (near.point[0] - S.pos[0]) * t, S.pos[1] + (near.point[1] - S.pos[1]) * t];
@@ -303,13 +303,13 @@
   }
   window.addEventListener('resize', () => { if (S.follow) setFollow(true); });
 
-  // ---------- Marco del minimapa: distancia, destino y norte en el borde ----------
+  // ---------- Minimap frame: distance, destination and north on the edge ----------
   const frameEl = document.getElementById('frame');
   const fDist = document.getElementById('frame-dist');
   const fDest = document.getElementById('frame-dest');
   const fNorth = document.getElementById('frame-north');
 
-  /** Punto donde un rayo desde `o` en dirección `angle` (grados, 0 = arriba) toca el borde. */
+  /** Point where a ray from `o` heading `angle` (degrees, 0 = up) hits the edge. */
   function edgePoint(o, angle, W, H, m) {
     const a = (angle * Math.PI) / 180;
     const dx = Math.sin(a), dy = -Math.cos(a);
@@ -319,7 +319,7 @@
     return avoidHud({ x: o.x + dx * t, y: o.y + dy * t }, W, H, m);
   }
 
-  // Zonas del borde ocupadas por el velocímetro y los botones: los indicadores las esquivan
+  // Edge areas taken by the speedometer and buttons: indicators steer around them
   let hudRects = [];
   function measureHud() {
     const f = frameEl.getBoundingClientRect();
@@ -333,8 +333,8 @@
     for (const z of hudRects) {
       if (p.x < z.l || p.x > z.r || p.y < z.t || p.y > z.b) continue;
       const onSide = p.x <= m + 1 || p.x >= W - m - 1;
-      if (onSide) p.y = z.t < H / 2 ? z.b : z.t;                // en un costado: pasar por debajo o por encima
-      else p.x = z.l < W / 2 && z.l <= m ? z.r : z.l;          // abajo: correrse al costado libre
+      if (onSide) p.y = z.t < H / 2 ? z.b : z.t;                // on a side: go below or above
+      else p.x = z.l < W / 2 && z.l <= m ? z.r : z.l;          // at the bottom: shift to the free side
     }
     return p;
   }
@@ -348,11 +348,11 @@
     if (!isFinite(o.x)) return;
     const bearing = map.getBearing();
 
-    // Norte
+    // North
     const n = edgePoint(o, -bearing, W, H, 22);
     fNorth.style.transform = `translate(${n.x}px, ${n.y}px)`;
 
-    // Distancia y destino
+    // Distance and destination
     if (S.route) {
       const m = S.routeLeft;
       fDist.hidden = false;
@@ -372,7 +372,7 @@
       fDest.hidden = true;
     }
 
-    // Marcadores propios cercanos que quedan fuera de pantalla: pegados al borde
+    // Nearby user markers that are off screen: pinned to the edge
     let used = 0;
     for (const m of saved) {
       const ll = [m.lng, m.lat];
@@ -396,7 +396,7 @@
   const edgePool = [];
   document.getElementById('btn-clear-route').addEventListener('click', () => clearRoute());
 
-  // Si el usuario mueve el mapa a mano, dejamos de seguir
+  // If the user drags the map, stop following
   map.on('dragstart', (e) => { if (e.originalEvent && S.follow) setFollow(false); });
   map.on('rotatestart', (e) => { if (e.originalEvent && S.follow) setFollow(false); });
   map.on('zoomstart', (e) => { if (e.originalEvent && S.follow) S.userZoomUntil = Date.now() + 8000; });
@@ -431,12 +431,12 @@
     }
   }
 
-  // ---------- Rutas ----------
+  // ---------- Routing ----------
   const emptyLine = () => ({ type: 'FeatureCollection', features: [] });
 
   async function fetchRoute(from, to) {
     const url = `${OSRM}${from[0]},${from[1]};${to[0]},${to[1]}?overview=full&geometries=geojson&steps=true`;
-    // Con tiempo límite: el servidor público de OSRM a veces no responde
+    // With a timeout: the public OSRM server sometimes doesn't answer
     const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error('ruta');
     const data = await r.json();
@@ -467,7 +467,7 @@
   }
 
   function setRoute(r) {
-    // Ubicar cada maniobra a lo largo de la ruta para saber cuánto falta
+    // Place each maneuver along the route to know how far it is
     (r.steps || []).forEach((st) => { st.along = Geo.nearestOnLine(r.line, st.loc).along; });
     S.route = r;
     S.offRouteCount = 0;
@@ -475,7 +475,7 @@
     r.drawLine = roundCorners(r.line);
     r.drawIdx = 0;
     if (src) src.setData(routeGeo(r.drawLine));
-    // Destino: punto sobre la calle, al final de la ruta
+    // Destination: a dot on the street, at the end of the route
     map.getSource('dest')?.setData(destGeo());
     document.getElementById('btn-clear-route').hidden = false;
     document.getElementById('route-card').hidden = false;
@@ -504,14 +504,14 @@
     document.getElementById('route-eta').textContent = `${min} min · arrive ${eta}`;
   }
 
-  // Recorta lo ya recorrido desde la posición suavizada (la que se dibuja),
-  // así la ruta sale justo de la flecha aunque el GPS llegue una vez por segundo.
+  // Trims the part already driven from the smoothed (drawn) position, so the route
+  // leaves right from the arrow even though GPS arrives once per second.
   let lastTrim = 0;
   function trimRoute(now) {
     const r = S.route;
     if (!r || !S.drawPos || now - lastTrim < 30) return;
     lastTrim = now;
-    // Se busca solo cerca del último tramo para que sea liviano cada cuadro
+    // Only search near the last segment so each frame stays cheap
     const dl = r.drawLine;
     const from = Math.max(0, (r.drawIdx || 0) - 5);
     const part = dl.slice(from, from + 250);
@@ -521,8 +521,8 @@
     let rest = [near.point, ...dl.slice(r.drawIdx + 1)];
     if (rest.length < 2) return;
 
-    // La línea empieza por delante de la flecha: se busca el punto de la ruta que en
-    // pantalla queda a (radio de la flecha + radio de la punta + un margen) del marcador.
+    // The line starts ahead of the arrow: find the route point that is, on screen,
+    // (arrow radius + cap radius + a margin) away from the marker.
     const o = map.project(S.drawPos);
     const z = map.getZoom();
     const capR = routeWidthPx(z) / 2 * Math.cos((map.getPitch() * Math.PI) / 180) + 2;
@@ -540,7 +540,7 @@
     if (src) src.setData(rest.length > 1 ? routeGeo(rest) : emptyLine());
   }
 
-  // Mismo ancho que la capa 'route-line' (interpolación exponencial base 1.8)
+  // Same width as the 'route-line' layer (exponential interpolation, base 1.8)
   const ROUTE_W = [[12, 3], [16, 8], [18, 18], [20, 42], [21, 64], [22, 96]];
   function routeWidthPx(z) {
     if (z <= ROUTE_W[0][0]) return ROUTE_W[0][1];
@@ -551,7 +551,7 @@
     return ROUTE_W[ROUTE_W.length - 1][1];
   }
 
-  /** Redondea las esquinas de la ruta con curvas de hasta `radius` metros, como en el juego. */
+  /** Rounds the route corners with curves of up to `radius` meters, like in the game. */
   function roundCorners(line, radius = 10) {
     if (line.length < 3) return line;
     const out = [line[0]];
@@ -562,7 +562,7 @@
       if (r < 0.5) { out.push(v); continue; }
       const a = [v[0] + (p[0] - v[0]) * (r / dPrev), v[1] + (p[1] - v[1]) * (r / dPrev)];
       const b = [v[0] + (n[0] - v[0]) * (r / dNext), v[1] + (n[1] - v[1]) * (r / dNext)];
-      for (let k = 0; k <= 6; k++) {               // curva de Bézier cuadrática a → v → b
+      for (let k = 0; k <= 6; k++) {               // quadratic Bézier curve a → v → b
         const t = k / 6, u = 1 - t;
         out.push([u * u * a[0] + 2 * u * t * v[0] + t * t * b[0], u * u * a[1] + 2 * u * t * v[1] + t * t * b[1]]);
       }
@@ -580,7 +580,7 @@
     showTurn(r, near.along);
 
     if (left < 30) { toast('You have arrived'); clearRoute(); return; }
-    // Recalcular si nos salimos de la ruta (solo con GPS real)
+    // Reroute when we leave the route (real GPS only)
     if (S.source === 'gps') {
       S.offRouteCount = near.dist > 60 ? S.offRouteCount + 1 : 0;
       if (S.offRouteCount >= 3 && Date.now() - S.lastReroute > 15000) {
@@ -591,7 +591,7 @@
     }
   }
 
-  // ---------- Cartel de giro ----------
+  // ---------- Turn card ----------
   const turnCard = document.getElementById('turn-card');
   const turnText = document.getElementById('turn-text');
   const turnDist = document.getElementById('turn-dist');
@@ -647,7 +647,7 @@
     turnIcon.innerHTML = `<svg viewBox="0 0 24 24"><path d="${ARROWS[info.icon]}" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
 
-  // ---------- Búsqueda ----------
+  // ---------- Search ----------
   const searchForm = document.getElementById('search-form');
   const searchInput = document.getElementById('search-input');
   const resultsEl = document.getElementById('results');
@@ -684,7 +684,7 @@
   });
   searchInput.addEventListener('input', () => { if (!searchInput.value) resultsEl.hidden = true; });
 
-  // ---------- Marcadores propios ----------
+  // ---------- User markers ----------
   let saved = load(MARKERS_KEY, []);
   const savedEls = new Map();
   let pending = null;
@@ -715,7 +715,7 @@
     return div;
   }
 
-  // Clic derecho / mantener apretado: nuevo marcador
+  // Right-click / long-press: new marker
   map.on('contextmenu', (e) => {
     pending = e.lngLat;
     document.getElementById('f-name').value = '';
@@ -749,11 +749,11 @@
   });
   document.getElementById('f-cancel').addEventListener('click', () => { document.getElementById('modal').hidden = true; });
 
-  // ---------- Botones ----------
+  // ---------- Buttons ----------
   applyThemeUi();
 
 
-  // ---------- Menú de pausa ----------
+  // ---------- Pause menu ----------
   const pauseEl = document.getElementById('pause');
   let pauseTimer = 0;
   const setPause = (on) => {
@@ -772,7 +772,7 @@
     if (b.dataset.tab === 'mapa') { setPause(false); setFullmap(true); } else showTab(b.dataset.tab);
   }));
   document.getElementById('btn-menu').addEventListener('click', () => {
-    // Desde el mapa expandido, ☰ vuelve directo al mapa en vivo
+    // From the expanded map, ☰ goes straight back to the live map
     if (S.fullmap) { setFullmap(false); return; }
     setPause(pauseEl.hidden || pauseEl.classList.contains('closing'));
   });
@@ -785,7 +785,7 @@
     if (S.fullmap) { setFullmap(false); setPause(true); } else setPause(pauseEl.hidden || pauseEl.classList.contains('closing'));
   });
 
-  // ---------- Mapa completo: todo el mapa con el estilo actual, de arriba ----------
+  // ---------- Full map: the whole map in the current style, top-down ----------
   function setFullmap(on) {
     S.fullmap = on;
     document.body.classList.toggle('fullmap', on);
@@ -812,7 +812,7 @@
     }
   }
 
-  // En el mapa expandido, tocar un lugar (o un icono) lo pone como destino
+  // On the expanded map, tapping a place (or an icon) sets it as the destination
   map.on('click', (e) => {
     if (!S.fullmap) return;
     const box = [[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]];
@@ -847,15 +847,15 @@
     btnDebug.textContent = debugEl.hidden ? 'Sensor data' : 'Hide sensor data';
   });
 
-  // ---------- Pantalla encendida ----------
+  // ---------- Keep screen on ----------
   async function requestWakeLock() {
-    try { if ('wakeLock' in navigator) S.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* no soportado */ }
+    try { if ('wakeLock' in navigator) S.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* not supported */ }
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && S.source === 'gps') requestWakeLock();
   });
 
-  // ---------- Utilidades ----------
+  // ---------- Utilities ----------
   let toastTimer;
   function toast(msg) {
     const t = document.getElementById('toast');

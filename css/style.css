@@ -29,7 +29,7 @@ html, body {
 
 button, input, textarea { font: inherit; color: inherit; }
 
-/* ---------- Mapa ---------- */
+/* ---------- Map ---------- */
 #map {
   position: fixed;
   inset: 0;
@@ -50,7 +50,7 @@ button, input, textarea { font: inherit; color: inherit; }
   z-index: 400;
 }
 
-/* ---------- Barra superior ---------- */
+/* ---------- Top bar ---------- */
 .topbar {
   position: fixed;
   top: 0; left: 0; right: 0;
@@ -124,7 +124,7 @@ button, input, textarea { font: inherit; color: inherit; }
 #clock-day { font-size: 13px; color: var(--muted); letter-spacing: 0.1em; }
 #clock-time { font-size: 22px; letter-spacing: 0.05em; }
 
-/* ---------- Paneles ---------- */
+/* ---------- Panels ---------- */
 .side-panel, .legend {
   position: fixed;
   z-index: 900;
@@ -199,7 +199,7 @@ code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 3px; 
 .marker-list .empty { color: var(--muted); cursor: default; }
 .marker-list .empty:hover { background: none; }
 
-/* ---------- Leyenda ---------- */
+/* ---------- Legend ---------- */
 .legend {
   top: 82px; right: 28px;
   width: 260px;
@@ -273,7 +273,7 @@ code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 3px; 
 }
 .icon-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
 
-/* ---------- Botón colocar ---------- */
+/* ---------- Place button ---------- */
 .fab {
   position: fixed;
   right: 28px; bottom: 74px;
@@ -291,7 +291,7 @@ code { background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 3px; 
 .fab:hover { transform: scale(1.06); }
 .fab.active { background: #fff; transform: rotate(45deg); }
 
-/* ---------- Barra inferior ---------- */
+/* ---------- Bottom bar ---------- */
 .bottombar {
   position: fixed;
   left: 0; right: 0; bottom: 0;
@@ -323,7 +323,7 @@ kbd {
   text-shadow: none;
 }
 
-/* ---------- Iconos en el mapa ---------- */
+/* ---------- Map icons ---------- */
 .blip-icon { background: none; border: 0; }
 .blip-icon svg {
   width: 100%; height: 100%;
@@ -360,7 +360,7 @@ kbd {
 .pop-actions { display: flex; gap: 6px; margin-top: 12px; }
 .pop-actions .btn { padding: 6px 10px; font-size: 12px; }
 
-/* ---------- Etiquetas del mapa ---------- */
+/* ---------- Map labels ---------- */
 .map-label {
   background: none; border: 0; box-shadow: none;
   font-family: var(--font-head);

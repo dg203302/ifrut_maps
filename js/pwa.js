@@ -5,7 +5,7 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 
-  // Ventana para instalar la app (Android / Chrome): aparece cuando el navegador lo permite
+  // Popup to install the app (Android / Chrome): shows up when the browser allows it
   const DISMISS_KEY = 'ifrut.gps.installDismissed';
   const SNOOZE_DAYS = 7;
   const pop = document.getElementById('install');

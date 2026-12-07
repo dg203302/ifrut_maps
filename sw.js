@@ -1,6 +1,6 @@
-// Service worker: guarda la app para abrirla sin conexión.
-// Red primero (así siempre hay versión nueva) y caché si no hay señal.
-// Los mosaicos del mapa, rutas y búsquedas (otros dominios) no se tocan.
+// Service worker: caches the app so it opens offline.
+// Network first (so there's always the newest version), cache when there's no signal.
+// Map tiles, routing and search (other domains) are left alone.
 const CACHE = 'ifrut-gps-v1';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',

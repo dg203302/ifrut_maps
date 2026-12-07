@@ -12,32 +12,32 @@
   const DEFAULT_IMAGES = ['assets/map.jpg', 'assets/map.png', 'assets/map.webp'];
   const PLACEHOLDER = 'assets/placeholder-map.svg';
 
-  // Etiquetas del mapa de reemplazo (coordenadas normalizadas 0..1)
+  // Labels for the placeholder map (normalized 0..1 coordinates)
   const PLACEHOLDER_LABELS = [
-    { x: 0.72, y: 0.47, text: 'Puerto Coral' },
-    { x: 0.38, y: 0.27, text: 'Norte Alto' },
-    { x: 0.44, y: 0.47, text: 'Los Manglares' },
-    { x: 0.50, y: 0.26, text: 'Lago Sereno' },
-    { x: 0.45, y: 0.90, text: 'Cayos del Sol' },
-    { x: 0.88, y: 0.45, text: 'Isla Esmeralda' }
+    { x: 0.72, y: 0.47, text: 'Coral Port' },
+    { x: 0.38, y: 0.27, text: 'High North' },
+    { x: 0.44, y: 0.47, text: 'The Mangroves' },
+    { x: 0.50, y: 0.26, text: 'Serene Lake' },
+    { x: 0.45, y: 0.90, text: 'Sun Keys' },
+    { x: 0.88, y: 0.45, text: 'Emerald Island' }
   ];
 
   const DEMO_MARKERS = [
-    { cat: 'tienda', name: 'Tienda 24h Avenida', x: 0.70, y: 0.35 },
-    { cat: 'ropa', name: 'Boutique del centro', x: 0.74, y: 0.42 },
-    { cat: 'armas', name: 'Armería del puerto', x: 0.76, y: 0.66 },
-    { cat: 'gasolinera', name: 'Gasolinera ruta norte', x: 0.71, y: 0.22 },
-    { cat: 'aeropuerto', name: 'Aeropuerto internacional', x: 0.54, y: 0.50 },
-    { cat: 'puerto', name: 'Muelles', x: 0.79, y: 0.69 },
-    { cat: 'bar', name: 'Club Neón', x: 0.77, y: 0.52 },
-    { cat: 'playa', name: 'Playa larga', x: 0.82, y: 0.30 },
-    { cat: 'hospital', name: 'Hospital central', x: 0.68, y: 0.55 },
-    { cat: 'casa', name: 'Refugio', x: 0.36, y: 0.24, note: 'Casa segura en el norte.' },
-    { cat: 'mision', name: 'Misión en el pantano', x: 0.46, y: 0.44 },
-    { cat: 'coleccionable', name: 'Coleccionable #1', x: 0.40, y: 0.91 }
+    { cat: 'tienda', name: 'Avenue 24h store', x: 0.70, y: 0.35 },
+    { cat: 'ropa', name: 'Downtown boutique', x: 0.74, y: 0.42 },
+    { cat: 'armas', name: 'Port gun shop', x: 0.76, y: 0.66 },
+    { cat: 'gasolinera', name: 'North road gas station', x: 0.71, y: 0.22 },
+    { cat: 'aeropuerto', name: 'International airport', x: 0.54, y: 0.50 },
+    { cat: 'puerto', name: 'Docks', x: 0.79, y: 0.69 },
+    { cat: 'bar', name: 'Neon Club', x: 0.77, y: 0.52 },
+    { cat: 'playa', name: 'Long beach', x: 0.82, y: 0.30 },
+    { cat: 'hospital', name: 'Central hospital', x: 0.68, y: 0.55 },
+    { cat: 'casa', name: 'Safehouse', x: 0.36, y: 0.24, note: 'Safe house up north.' },
+    { cat: 'mision', name: 'Swamp mission', x: 0.46, y: 0.44 },
+    { cat: 'coleccionable', name: 'Collectible #1', x: 0.40, y: 0.91 }
   ];
 
-  // ---------- Estado ----------
+  // ---------- State ----------
   let markers = load(KEYS.markers, []);
   let hidden = new Set(load(KEYS.hidden, []));
   let waypoint = load(KEYS.waypoint, null);
@@ -56,7 +56,7 @@
   }
   localStorage.setItem(KEYS.seeded, '1');
 
-  // ---------- Mapa ----------
+  // ---------- Map ----------
   const map = L.map('map', {
     crs: L.CRS.Simple,
     zoomSnap: 0.25,
@@ -85,7 +85,7 @@
       overlay = L.imageOverlay(url, bounds).addTo(map);
       overlay.bringToBack();
 
-      // Quitar los límites antes de calcular, si no getBoundsZoom queda recortado a 0
+      // Lift the limits before computing, otherwise getBoundsZoom gets clamped to 0
       map.setMinZoom(-10);
       map.setMaxZoom(10);
       const fit = map.getBoundsZoom(bounds);
@@ -104,10 +104,10 @@
   async function initImage() {
     const custom = await idbGet('map').catch(() => null);
     if (custom) {
-      try { return await setImage(URL.createObjectURL(custom), false); } catch (e) { /* sigue */ }
+      try { return await setImage(URL.createObjectURL(custom), false); } catch (e) { /* continue */ }
     }
     for (const url of DEFAULT_IMAGES) {
-      try { return await setImage(url, false); } catch (e) { /* probar siguiente */ }
+      try { return await setImage(url, false); } catch (e) { /* try the next one */ }
     }
     return setImage(PLACEHOLDER, true);
   }
@@ -123,7 +123,7 @@
     });
   }
 
-  // ---------- Marcadores ----------
+  // ---------- Markers ----------
   function blipIcon(cat) {
     return L.divIcon({
       className: 'blip-icon',
@@ -142,9 +142,9 @@
       </div>
       ${m.note ? `<p class="pop-note">${esc(m.note)}</p>` : ''}
       <div class="pop-actions">
-        <button class="btn" data-act="edit" data-id="${m.id}">Editar</button>
-        <button class="btn" data-act="route" data-id="${m.id}">Ruta</button>
-        <button class="btn danger" data-act="delete" data-id="${m.id}">Borrar</button>
+        <button class="btn" data-act="edit" data-id="${m.id}">Edit</button>
+        <button class="btn" data-act="route" data-id="${m.id}">Route</button>
+        <button class="btn danger" data-act="delete" data-id="${m.id}">Delete</button>
       </div>`;
   }
 
@@ -200,7 +200,7 @@
     const lm = leafletMarkers.get(id);
     if (lm) { lm.remove(); leafletMarkers.delete(id); }
     persist();
-    toast(`"${m.name}" borrado`);
+    toast(`"${m.name}" deleted`);
   }
 
   function focusMarker(id) {
@@ -216,7 +216,7 @@
     });
   }
 
-  // Acciones dentro del popup
+  // Actions inside the popup
   map.on('popupopen', (e) => {
     e.popup.getElement().querySelectorAll('[data-act]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -235,12 +235,12 @@
     });
   });
 
-  // ---------- Punto de ruta ----------
+  // ---------- Waypoint ----------
   function setWaypoint(p) {
     waypoint = p;
     save(KEYS.waypoint, waypoint);
     renderWaypoint();
-    toast(p ? 'Punto de ruta marcado' : 'Punto de ruta quitado');
+    toast(p ? 'Waypoint set' : 'Waypoint removed');
   }
 
   function renderWaypoint() {
@@ -249,12 +249,12 @@
     waypointMarker = L.marker(toLatLng(waypoint.x, waypoint.y), {
       icon: L.divIcon({ className: 'waypoint-icon', html: waypointSVG(), iconSize: [30, 40], iconAnchor: [15, 39] }),
       zIndexOffset: 1000,
-      title: 'Punto de ruta (clic para quitar)'
+      title: 'Waypoint (click to remove)'
     }).addTo(map);
     waypointMarker.on('click', () => setWaypoint(null));
   }
 
-  // ---------- Interacción con el mapa ----------
+  // ---------- Map interaction ----------
   map.on('contextmenu', (e) => openEditor(fromLatLng(e.latlng)));
 
   map.on('click', (e) => {
@@ -277,7 +277,7 @@
     placing = on;
     placeBtn.classList.toggle('active', on);
     document.getElementById('map').classList.toggle('placing', on);
-    if (on) toast('Hacé clic en el mapa para colocar el marcador');
+    if (on) toast('Click on the map to place the marker');
   }
   placeBtn.addEventListener('click', () => setPlacing(!placing));
 
@@ -335,7 +335,7 @@
     lastCat = selectedCat;
     const m = upsertMarker({ ...editing, name, note: fNote.value.trim(), cat: selectedCat });
     closeEditor();
-    toast(`"${m.name}" guardado`);
+    toast(`"${m.name}" saved`);
   });
   document.getElementById('f-cancel').addEventListener('click', closeEditor);
   fDelete.addEventListener('click', () => {
@@ -344,7 +344,7 @@
   });
   modal.addEventListener('mousedown', (e) => { if (e.target === modal) closeEditor(); });
 
-  // ---------- Leyenda ----------
+  // ---------- Legend ----------
   const legend = document.getElementById('legend');
   const legendBody = document.getElementById('legend-body');
   const legendOpen = document.getElementById('legend-open');
@@ -391,7 +391,7 @@
   document.getElementById('legend-toggle').addEventListener('click', () => setLegend(false));
   legendOpen.addEventListener('click', () => setLegend(true));
 
-  // ---------- Lista ----------
+  // ---------- List ----------
   const listEl = document.getElementById('marker-list');
   const searchEl = document.getElementById('list-search');
   searchEl.addEventListener('input', renderList);
@@ -404,7 +404,7 @@
     document.getElementById('list-count').textContent = markers.length;
     listEl.innerHTML = '';
     if (!items.length) {
-      listEl.innerHTML = `<li class="empty">${markers.length ? 'Sin resultados' : 'Todavía no hay marcadores. Hacé clic derecho en el mapa.'}</li>`;
+      listEl.innerHTML = `<li class="empty">${markers.length ? 'No results' : 'No markers yet. Right-click on the map.'}</li>`;
       return;
     }
     items.forEach((m) => {
@@ -415,7 +415,7 @@
     });
   }
 
-  // ---------- Pestañas ----------
+  // ---------- Tabs ----------
   const panels = { lista: document.getElementById('panel-lista'), datos: document.getElementById('panel-datos') };
   document.querySelectorAll('.tab').forEach((t) => {
     t.addEventListener('click', () => {
@@ -425,12 +425,12 @@
     });
   });
 
-  // ---------- Datos ----------
+  // ---------- Data ----------
   document.getElementById('export-json').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify({ version: 1, markers, waypoint }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `ifrut-marcadores-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `ifrut-markers-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   });
@@ -448,7 +448,7 @@
         .map((m) => ({
           id: typeof m.id === 'string' ? m.id : uid(),
           cat: CATEGORIES[m.cat] ? m.cat : 'poi',
-          name: String(m.name || 'Sin nombre').slice(0, 60),
+          name: String(m.name || 'Untitled').slice(0, 60),
           note: String(m.note || '').slice(0, 400),
           x: clamp(m.x, 0, 1), y: clamp(m.y, 0, 1)
         }));
@@ -457,19 +457,19 @@
       markers = markers.concat(clean);
       save(KEYS.markers, markers);
       renderAllMarkers();
-      toast(`${clean.length} marcadores importados`);
+      toast(`${clean.length} markers imported`);
     } catch (err) {
-      toast('No se pudo leer el archivo JSON');
+      toast('Could not read the JSON file');
     }
   });
 
   document.getElementById('clear-all').addEventListener('click', () => {
     if (!markers.length) return;
-    if (!confirm(`¿Borrar los ${markers.length} marcadores? Esto no se puede deshacer (exportalos antes si querés guardarlos).`)) return;
+    if (!confirm(`Delete all ${markers.length} markers? This can't be undone (export them first if you want to keep them).`)) return;
     markers = [];
     save(KEYS.markers, markers);
     renderAllMarkers();
-    toast('Marcadores borrados');
+    toast('Markers deleted');
   });
 
   document.getElementById('map-file').addEventListener('change', async (e) => {
@@ -479,19 +479,19 @@
     try {
       await setImage(URL.createObjectURL(file), false);
       await idbSet('map', file);
-      toast('Imagen del mapa guardada');
+      toast('Map image saved');
     } catch (err) {
-      toast('No se pudo cargar la imagen');
+      toast('Could not load the image');
     }
   });
 
   document.getElementById('map-reset').addEventListener('click', async () => {
     await idbDel('map').catch(() => {});
     await initImage();
-    toast('Mapa por defecto restaurado');
+    toast('Default map restored');
   });
 
-  // ---------- Teclado ----------
+  // ---------- Keyboard ----------
   document.addEventListener('keydown', (e) => {
     if (e.target.matches('input, textarea')) {
       if (e.key === 'Escape') closeEditor();
@@ -504,18 +504,18 @@
     else if (e.key === '-') map.zoomOut();
   });
 
-  // ---------- Reloj ----------
+  // ---------- Clock ----------
   const dayEl = document.getElementById('clock-day');
   const timeEl = document.getElementById('clock-time');
   function tick() {
     const d = new Date();
-    dayEl.textContent = d.toLocaleDateString('es', { weekday: 'long' });
-    timeEl.textContent = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    dayEl.textContent = d.toLocaleDateString('en', { weekday: 'long' });
+    timeEl.textContent = d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
   }
   tick();
   setInterval(tick, 10000);
 
-  // ---------- Utilidades ----------
+  // ---------- Utilities ----------
   let toastTimer;
   function toast(msg) {
     const t = document.getElementById('toast');
@@ -544,7 +544,7 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  // IndexedDB mínimo para guardar la imagen del mapa
+  // Minimal IndexedDB to store the map image
   function idb() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open('ifrut-maps', 1);
@@ -565,9 +565,9 @@
   const idbSet = (k, v) => idbTx('readwrite', (s) => s.put(v, k));
   const idbDel = (k) => idbTx('readwrite', (s) => s.delete(k));
 
-  // ---------- Inicio ----------
+  // ---------- Startup ----------
   renderLegend();
   renderList();
   initImage();
-  window.ifrutMap = map; // útil para depurar desde la consola
+  window.ifrutMap = map; // handy for debugging from the console
 })();

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="4096" height="4096" viewBox="0 0 4096 4096">
-  <!-- Mapa ficticio de reemplazo. Poné tu propia imagen en assets/map.jpg o cargala desde la pestaña "Datos". -->
+  <!-- Made-up placeholder map. Put your own image at assets/map.jpg or load it from the "Data" tab. -->
   <defs>
     <radialGradient id="sea" cx="55%" cy="45%" r="75%">
       <stop offset="0" stop-color="#1b4763"/>
@@ -20,29 +20,29 @@
 
   <rect width="4096" height="4096" fill="url(#sea)"/>
 
-  <!-- Aguas poco profundas -->
+  <!-- Shallow water -->
   <path d="M650 520 C1300 380 2400 420 3350 600 C3600 900 3520 1700 3500 2400 C3460 3000 3200 3350 2850 3420 C2500 3500 2300 3200 2100 2900 C1800 2500 1500 2350 1150 2250 C800 2150 560 1800 520 1300 C500 950 520 700 650 520 Z" fill="#2a6b86" opacity=".55" filter="url(#soft)"/>
 
-  <!-- Tierra principal -->
+  <!-- Mainland -->
   <path d="M700 560 C1300 450 2400 480 3250 640 C3400 900 3380 1600 3360 2300 C3330 2850 3150 3200 2850 3260 C2560 3320 2380 3080 2200 2780 C1950 2400 1620 2260 1250 2160 C900 2060 680 1760 640 1300 C620 980 620 720 700 560 Z" fill="#3b4c3e"/>
-  <!-- Playa costa este -->
+  <!-- East coast beach -->
   <path d="M3250 640 C3400 900 3380 1600 3360 2300 C3330 2850 3150 3200 2850 3260" fill="none" stroke="#b8a678" stroke-width="26"/>
 
-  <!-- Pantano -->
+  <!-- Swamp -->
   <path d="M1350 1500 C1700 1380 2100 1450 2300 1750 C2450 2000 2380 2350 2150 2450 C1900 2550 1600 2350 1450 2150 C1300 1950 1200 1600 1350 1500 Z" fill="url(#swamp)"/>
 
-  <!-- Lago -->
+  <!-- Lake -->
   <path d="M1900 950 C2150 880 2420 960 2450 1150 C2480 1330 2250 1420 2050 1380 C1850 1340 1720 1020 1900 950 Z" fill="#1f5677" stroke="#2f7898" stroke-width="10"/>
 
-  <!-- Ciudad principal -->
+  <!-- Main city -->
   <rect width="4096" height="4096" fill="url(#blocks)" clip-path="url(#cityClip)"/>
-  <!-- Ciudad norte -->
+  <!-- North city -->
   <rect width="4096" height="4096" fill="url(#blocks)" clip-path="url(#northClip)"/>
 
-  <!-- Bahía interior de la ciudad -->
+  <!-- Inner city bay -->
   <path d="M3080 1750 C3180 1700 3250 1820 3230 1960 C3210 2100 3100 2120 3050 2020 C3000 1920 3000 1790 3080 1750 Z" fill="#1b4763"/>
 
-  <!-- Islas del sur (cayos) -->
+  <!-- Southern islands (keys) -->
   <g fill="#3b4c3e" stroke="#b8a678" stroke-width="14">
     <ellipse cx="2600" cy="3500" rx="130" ry="60"/>
     <ellipse cx="2330" cy="3620" rx="110" ry="50"/>
@@ -50,10 +50,10 @@
     <ellipse cx="1740" cy="3740" rx="120" ry="45"/>
     <ellipse cx="1450" cy="3720" rx="170" ry="70"/>
   </g>
-  <!-- Isla frente a la ciudad -->
+  <!-- Island off the city -->
   <path d="M3560 1500 C3640 1460 3700 1600 3680 1900 C3660 2100 3600 2200 3560 2150 C3520 2000 3500 1650 3560 1500 Z" fill="#46524a" stroke="#b8a678" stroke-width="14"/>
 
-  <!-- Autopistas -->
+  <!-- Highways -->
   <g fill="none" stroke="#c9cdd3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M2900 700 C2900 1200 2950 1900 2950 2600 C2950 2900 2900 3150 2850 3250" stroke-width="22"/>
     <path d="M800 1100 C1300 1150 1800 1180 2300 1250 C2600 1300 2800 1400 2950 1500" stroke-width="18"/>
@@ -65,14 +65,14 @@
     <path d="M2900 700 C2900 1200 2950 1900 2950 2600 C2950 2900 2900 3150 2850 3250"/>
   </g>
 
-  <!-- Aeropuerto -->
+  <!-- Airport -->
   <g transform="translate(2200 2050) rotate(-20)">
     <rect x="-260" y="-130" width="520" height="260" rx="20" fill="#575d66"/>
     <rect x="-230" y="-60" width="460" height="34" fill="#2b2f35"/>
     <rect x="-230" y="30" width="460" height="34" fill="#2b2f35"/>
   </g>
 
-  <!-- Puerto -->
+  <!-- Port -->
   <g fill="#575d66">
     <rect x="3150" y="2700" width="200" height="60"/>
     <rect x="3160" y="2790" width="220" height="60"/>

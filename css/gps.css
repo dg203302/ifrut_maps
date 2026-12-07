@@ -38,7 +38,7 @@ button, input { font: inherit; color: inherit; }
 }
 .brand-mark.big { width: 52px; height: 52px; font-size: 26px; border-radius: 12px; }
 
-/* ---------- Arriba ---------- */
+/* ---------- Top ---------- */
 .top {
   position: fixed; z-index: 10;
   top: calc(var(--safe-t) + 14px); left: 14px; right: 14px;
@@ -83,7 +83,7 @@ button, input { font: inherit; color: inherit; }
 .icon-btn { background: none; border: 0; color: var(--muted); width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 16px; }
 .icon-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
 
-/* ---------- Velocímetro ---------- */
+/* ---------- Speedometer ---------- */
 
 .street {
   position: fixed; z-index: 10;
@@ -96,7 +96,7 @@ button, input { font: inherit; color: inherit; }
   pointer-events: none;
 }
 
-/* ---------- Botones ---------- */
+/* ---------- Buttons ---------- */
 .side-btns {
   position: fixed; z-index: 10;
   right: 14px; bottom: calc(var(--safe-b) + 28px);
@@ -131,7 +131,7 @@ button, input { font: inherit; color: inherit; }
 .btn.primary { background: var(--grad); color: #120a10; border-color: transparent; font-weight: 600; }
 .btn.ghost { background: transparent; color: var(--muted); }
 
-/* ---------- Jugador ---------- */
+/* ---------- Player ---------- */
 .player { width: 44px; height: 44px; }
 .player svg { width: 100%; height: 100%; }
 
@@ -171,7 +171,7 @@ button, input { font: inherit; color: inherit; }
 }
 .toast[hidden] { display: none; }
 
-/* Ventana de instalación (PWA) */
+/* Install popup (PWA) */
 .install {
   position: fixed; z-index: 40;
   left: 50%; transform: translateX(-50%);
@@ -192,7 +192,7 @@ button, input { font: inherit; color: inherit; }
 .install .btn { padding: 9px 14px; font-size: 14px; }
 @keyframes install-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
 
-/* ---------- Inicio ---------- */
+/* ---------- Start ---------- */
 
 /* ---------- Modal ---------- */
 .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 16px; }
@@ -217,7 +217,7 @@ button, input { font: inherit; color: inherit; }
 }
 
 /* =========================================================
-   Tema MINIMAPA
+   MINIMAP theme
    ========================================================= */
 .round-btn.small-text { font-size: 11px; letter-spacing: .04em; }
 .frame { display: none; }
@@ -271,17 +271,17 @@ body.mini .frame {
   font: 700 12px/1 var(--body);
 }
 
-/* Flecha del jugador estilo minimapa */
+/* Minimap-style player arrow */
 body.mini .player { width: 40px; height: 40px; }
 
-/* Búsqueda: en el minimapa se abre con la lupa */
+/* Search: on the minimap it opens from the magnifier */
 .only-mini { display: none; }
 body.mini .only-mini { display: grid; place-items: center; }
 body.mini .top { display: none; z-index: 35; }
 body.mini .top.open { display: flex; }
 body.mini .route-card { display: none; }
 
-/* Cartel de giro: píldora flotante sobre el mapa, arriba al centro */
+/* Turn card: a floating pill over the map, top center */
 .turn-card { display: none; }
 body.mini .turn-card:not([hidden]) {
   position: fixed; z-index: 6;
@@ -301,7 +301,7 @@ body.mini .turn-card:not([hidden]) {
 .turn-dist { order: -1; flex: none; font: 700 14px/1 var(--body); color: #fff; font-variant-numeric: tabular-nums; }
 .turn-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #f2559f; }
 .turn-icon svg { width: 20px; height: 20px; }
-/* Teléfono: la píldora baja una fila para no chocar con la distancia y el ☰ */
+/* Phone: the pill drops one row so it doesn't collide with the distance and ☰ */
 @media (max-width: 640px) {
   body.mini .turn-card:not([hidden]) {
     top: calc(var(--safe-t) + var(--inset) + 66px);
@@ -309,7 +309,7 @@ body.mini .turn-card:not([hidden]) {
   }
 }
 
-/* Iconos pegados al borde */
+/* Icons pinned to the edge */
 .frame-blip {
   position: absolute; top: 0; left: 0;
   width: 26px; height: 26px; margin: -13px 0 0 -13px;
@@ -318,7 +318,7 @@ body.mini .turn-card:not([hidden]) {
 .frame-blip[hidden] { display: none; }
 .frame-blip svg { width: 100%; height: 100%; }
 
-/* Velocímetro, calle y botones dentro del marco */
+/* Speedometer, street name and buttons inside the frame */
 body.mini .street { bottom: calc(var(--safe-b) + 40px); font-size: 18px; }
 body.mini .recenter { bottom: calc(var(--safe-b) + 120px); }
 body.mini .maplibregl-ctrl-bottom-left { left: 14px; bottom: 6px; }
@@ -327,9 +327,9 @@ body.mini.night { background: #121119; }
 body.mini.night #map { background: #34314a; }
 
 /* =========================================================
-   Velocidad, menú ☰ y menú de pausa
+   Speed, ☰ menu and pause menu
    ========================================================= */
-/* Velocidad: mismo estilo de letra que la distancia */
+/* Speed: same lettering as the distance */
 .speedo {
   position: fixed; z-index: 10;
   left: calc(var(--inset, 0px) + 22px);
@@ -341,7 +341,7 @@ body.mini.night #map { background: #34314a; }
 }
 .speed-src { display: none; }
 
-/* Botón ☰: fondo negro y borde blanco */
+/* ☰ button: black background, white border */
 .menu-btn {
   position: fixed; z-index: 20;
   top: calc(var(--safe-t) + var(--inset, 0px) + 12px);
@@ -352,7 +352,7 @@ body.mini.night #map { background: #34314a; }
   cursor: pointer; padding: 0;
 }
 
-/* Menú de pausa: mapa difuminado de fondo, barra lateral y opciones a la derecha */
+/* Pause menu: blurred map behind, side bar and options on the right */
 .pause {
   position: fixed; inset: 0; z-index: 45;
   display: flex;
@@ -426,7 +426,7 @@ body.mini.night #map { background: #34314a; }
   background: #fff; color: #222; font-size: 11px; text-shadow: none;
 }
 
-/* Teléfono vertical: la barra arriba y las opciones debajo */
+/* Phone portrait: side bar on top, options below */
 @media (max-width: 640px) {
   .pause { flex-direction: column; }
   .pause-side { width: 100%; gap: 16px; padding-bottom: 14px; }
@@ -435,7 +435,7 @@ body.mini.night #map { background: #34314a; }
   .ptab { width: 100%; }
 }
 
-/* Mapa completo: sin marco ni HUD, el mapa ocupa toda la pantalla */
+/* Full map: no frame or HUD, the map fills the screen */
 body.fullmap #map { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; }
 body.fullmap .frame, body.fullmap .turn-card, body.fullmap .speedo,
 body.fullmap .street, body.fullmap .recenter, body.fullmap .debug { display: none !important; }
@@ -447,7 +447,7 @@ body.mini .recenter { bottom: calc(var(--safe-b) + 70px); }
 body.mini .maplibregl-ctrl-bottom-right { right: 14px; bottom: 6px; }
 .fullmap-hints { bottom: calc(var(--safe-b) + 40px); right: 18px; }
 
-/* Animación del menú de pausa: difuminado que entra, barra desde la izquierda, opciones desde la derecha */
+/* Pause menu animation: blur fades in, side bar slides from the left, options from the right */
 @keyframes pause-bg { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pause-side-in { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes pause-main-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
