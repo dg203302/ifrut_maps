@@ -159,6 +159,25 @@
     ];
   }
 
+  // Icons show from a fairly wide view; their names only when zoomed in close.
+  const POI_ICON_ZOOM = 13;
+  const POI_LABEL_ZOOM = 17.5;
+  window.IFRUT_LABEL_ZOOM = POI_LABEL_ZOOM;
+
+  /** Name under the icon, empty (so no collisions) below POI_LABEL_ZOOM. */
+  function poiLabel(name) {
+    return {
+      'text-field': ['step', ['zoom'], '', POI_LABEL_ZOOM, name],
+      'text-font': ['Noto Sans Bold'],
+      'text-size': 12,
+      'text-anchor': 'top',
+      'text-offset': [0, 1.4],
+      'text-max-width': 9,
+      'text-optional': true
+    };
+  }
+  const POI_LABEL_PAINT = { 'text-color': '#ffffff', 'text-halo-color': '#15161a', 'text-halo-width': 1.6 };
+
   /** Layers added after the icons load (route + POIs). */
   function overlayLayers(C) {
         const POI = window.IFRUT_POI_MAP;
@@ -173,18 +192,22 @@
           'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'map',
           'circle-radius': ['interpolate', ['exponential', 1.8], ['zoom'], 12, 3, 16, 7, 18, 15, 20, 35, 21, 53, 22, 80],
           'circle-stroke-width': ['interpolate', ['exponential', 1.8], ['zoom'], 12, 1.5, 16, 2, 18, 3, 20, 6, 21, 8, 22, 12] } },
-      { id: 'poi-icons', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 14.5,
+      { id: 'poi-icons', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: POI_ICON_ZOOM,
         // Few icons, like in the game: only the most important in each area
         filter: ['all', ['match', ['get', 'class'], Object.keys(POI), true, false], ['<=', ['coalesce', ['get', 'rank'], 99], 12]],
         layout: {
           'icon-image': ['concat', 'blip-', ['match', ['get', 'class'], ...Object.entries(POI).flat(), 'poi']],
-          'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.7, 18, 1],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], POI_ICON_ZOOM, 0.6, 16, 0.8, 18, 1],
           'icon-allow-overlap': false,
-          'icon-padding': 28,
-          'symbol-sort-key': ['coalesce', ['get', 'rank'], 99]
-        } },
+          'icon-padding': 22,
+          'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
+          ...poiLabel(['coalesce', ['get', 'name:es'], ['get', 'name']])
+        },
+        paint: POI_LABEL_PAINT },
       { id: 'airport-icons', type: 'symbol', source: 'omt', 'source-layer': 'aerodrome_label', minzoom: 9,
-        layout: { 'icon-image': 'blip-aeropuerto', 'icon-size': 0.9 } }
+        layout: { 'icon-image': 'blip-aeropuerto', 'icon-size': 0.9,
+          ...poiLabel(['coalesce', ['get', 'name:es'], ['get', 'name']]) },
+        paint: POI_LABEL_PAINT }
     ];
   }
 

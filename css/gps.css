@@ -137,6 +137,15 @@ button, input { font: inherit; color: inherit; }
 
 .blip-marker { width: 30px; height: 30px; cursor: pointer; }
 .blip-marker svg { width: 100%; height: 100%; }
+.blip-marker { position: relative; }
+.blip-name {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  margin-top: 3px; max-width: 140px; width: max-content;
+  font: 700 12px/1.2 var(--body); color: #fff; text-align: center;
+  text-shadow: 0 0 3px #15161a, 0 0 3px #15161a, 0 0 2px #15161a;
+  pointer-events: none; display: none;
+}
+body.show-names .blip-name { display: block; }
 
 .maplibregl-popup-content {
   background: var(--solid); color: var(--text);
@@ -162,35 +171,86 @@ button, input { font: inherit; color: inherit; }
 }
 .debug[hidden] { display: none; }
 
+/* Status messages ("Calculating route…", "Searching for GPS signal…"):
+   pause menu colors, slide in from above, and a moving pink bar while busy */
 .toast {
   position: fixed; z-index: 30;
   left: 50%; top: calc(var(--safe-t) + 76px); transform: translateX(-50%);
-  background: var(--solid); border: 1px solid var(--line); border-left: 3px solid var(--orange);
-  border-radius: 8px; padding: 10px 16px; font-size: 14px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.5); max-width: calc(100% - 28px);
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(30, 30, 48, .92);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-radius: 4px; padding: 10px 16px 10px 14px;
+  font: 500 14px var(--body); color: #f1f1f5;
+  box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  animation: toast-in .32s cubic-bezier(.2,.8,.2,1) both;
 }
 .toast[hidden] { display: none; }
+.toast::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #f08ac0;
+}
+.toast.leaving { animation: toast-out .2s ease-in both; }
+/* Busy: pulsing dot in front, and a pink bar sweeping along the bottom */
+.toast .t-dot { display: none; width: 8px; height: 8px; flex: none; border-radius: 50%; background: #f08ac0; }
+.toast.busy .t-dot { display: block; animation: toast-pulse 1s ease-in-out infinite; }
+.toast.busy::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 40%;
+  background: linear-gradient(90deg, transparent, #f08ac0, transparent);
+  animation: toast-sweep 1.2s ease-in-out infinite;
+}
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -14px) scale(.97); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, -10px); } }
+@keyframes toast-pulse { 0%, 100% { opacity: .35; transform: scale(.75); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes toast-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .toast, .toast * , .toast::after { animation: none !important; } }
 
-/* Install popup (PWA) */
+/* Install pop-up (PWA): same look as the pause menu. Blurred map behind,
+   a dark side strip with the outlined logo, pink heading and thin rows. */
 .install {
-  position: fixed; z-index: 40;
-  left: 50%; transform: translateX(-50%);
-  bottom: calc(var(--safe-b) + var(--inset, 0px) + 56px);
-  width: min(460px, calc(100% - 2 * var(--inset, 0px) - 20px));
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  background: rgba(30, 30, 48, .96);
-  border: 1px solid var(--line); border-left: 3px solid #e58bbf;
-  border-radius: 14px; padding: 12px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.55);
-  animation: install-in .3s cubic-bezier(.2,.8,.2,1) both;
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(24, 20, 44, .35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5) brightness(.62);
+  backdrop-filter: blur(22px) saturate(1.5) brightness(.62);
+  animation: pause-bg .22s ease-out both;
 }
 .install[hidden] { display: none; }
-.install-icon { width: 44px; height: 44px; border-radius: 10px; flex: none; }
-.install-info { flex: 1; min-width: 140px; }
-.install-title { font: 600 16px var(--head); text-transform: uppercase; letter-spacing: .04em; }
-.install-sub { font-size: 13px; color: var(--muted); }
-.install .btn { padding: 9px 14px; font-size: 14px; }
-@keyframes install-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
+.install.closing { animation: pause-bg .16s ease-in reverse both; }
+.install-card {
+  display: flex; width: min(520px, 100%);
+  background: rgba(18, 18, 30, .55);
+  border-radius: 4px; overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  animation: install-in .34s .04s cubic-bezier(.2,.8,.2,1) both;
+}
+.install-side {
+  width: 150px; flex: none;
+  background: rgba(30, 30, 48, .94);
+  padding: 22px 16px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+}
+.install-tag { font: 600 13px var(--head); text-transform: uppercase; letter-spacing: .08em; color: #b9b9c6; padding-left: 4px; }
+.install-main { flex: 1; min-width: 0; padding: 24px 22px 20px; display: flex; flex-direction: column; }
+.install-main h3 {
+  margin: 0 0 12px; text-align: right;
+  font: 600 19px var(--head); text-transform: uppercase; letter-spacing: .03em;
+  color: #f08ac0;
+}
+.install-main .prow:last-of-type { border-bottom: 1px solid rgba(255,255,255,.22); }
+.install-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+.install-actions .pnav { justify-content: flex-end; }
+/* Text is on the right here, so the highlight fades towards the left */
+.install-actions .pnav.active { background: linear-gradient(270deg, #fff 0%, #ececf1 45%, rgba(236,236,241,.35) 100%); }
+@keyframes install-in { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 480px) {
+  .install-card { flex-direction: column; }
+  .install-side { width: auto; flex-direction: row; align-items: center; padding: 16px 18px; }
+  .install-side .pause-logo { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .install, .install * { animation: none !important; }
+}
 
 /* ---------- Start ---------- */
 
@@ -281,31 +341,32 @@ body.mini .top { display: none; z-index: 35; }
 body.mini .top.open { display: flex; }
 body.mini .route-card { display: none; }
 
-/* Turn card: a floating pill over the map, top center */
+/* Turn card: the original bar (text on the left, pink arrow square on the
+   right), now floating over the top of the map instead of pushing it down */
 .turn-card { display: none; }
 body.mini .turn-card:not([hidden]) {
   position: fixed; z-index: 6;
-  top: calc(var(--safe-t) + var(--inset) + 14px);
+  top: calc(var(--safe-t) + var(--inset) + 12px);
   left: 50%; transform: translateX(-50%);
-  max-width: calc(100% - 2 * var(--inset) - 300px);
-  height: 40px;
-  display: flex; flex-direction: row-reverse; align-items: center; gap: 9px;
-  padding: 0 14px 0 4px;
-  background: rgba(30, 30, 34, 0.92);
-  border-radius: 20px;
-  box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 4px 12px rgba(0,0,0,.35);
+  width: min(560px, calc(100% - 2 * var(--inset) - 300px));
+  height: 64px;
+  display: flex; align-items: stretch;
+  background: rgba(30, 30, 34, 0.94);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 8px 22px rgba(0,0,0,.45);
   pointer-events: none;
 }
-.turn-info { min-width: 0; display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
-.turn-text { font: 600 14px/1 var(--body); color: #fff; overflow: hidden; text-overflow: ellipsis; }
-.turn-dist { order: -1; flex: none; font: 700 14px/1 var(--body); color: #fff; font-variant-numeric: tabular-nums; }
-.turn-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #f2559f; }
-.turn-icon svg { width: 20px; height: 20px; }
-/* Phone: the pill drops one row so it doesn't collide with the distance and ☰ */
+.turn-info { flex: 1; min-width: 0; padding: 9px 16px; display: flex; flex-direction: column; justify-content: center; }
+.turn-text { font: 700 19px/1.15 var(--body); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turn-dist { font: 500 15px/1.2 var(--body); color: #e6e6ea; font-variant-numeric: tabular-nums; }
+.turn-icon { width: 64px; flex: none; display: grid; place-items: center; background: #f2559f; }
+.turn-icon svg { width: 34px; height: 34px; }
+/* Phone: the card drops below the distance and ☰ row, nearly full width */
 @media (max-width: 640px) {
   body.mini .turn-card:not([hidden]) {
     top: calc(var(--safe-t) + var(--inset) + 66px);
-    max-width: calc(100% - 2 * var(--inset) - 28px);
+    width: calc(100% - 2 * var(--inset) - 24px);
   }
 }
 
@@ -446,6 +507,88 @@ body.mini .street { bottom: calc(var(--safe-b) + var(--inset) + 18px); }
 body.mini .recenter { bottom: calc(var(--safe-b) + 70px); }
 body.mini .maplibregl-ctrl-bottom-right { right: 14px; bottom: 6px; }
 .fullmap-hints { bottom: calc(var(--safe-b) + 40px); right: 18px; }
+
+/* Expanded map guide: docked to the left edge, full height, slightly see-through
+   (pause menu colors). Closed it's just the icon rail; tapping an icon opens
+   the title on top and the list next to the rail. */
+.guide { display: none; }
+body.fullmap .guide {
+  position: fixed; z-index: 15; top: 0; bottom: 0; left: 0;
+  display: flex; flex-direction: column;
+  padding-top: calc(var(--safe-t) + 10px); padding-bottom: var(--safe-b);
+  background: rgba(30, 30, 48, .8);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 1px 0 0 rgba(255,255,255,.06), 6px 0 24px rgba(0,0,0,.3);
+  animation: guide-dock .3s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes guide-dock { from { transform: translateX(-100%); } to { transform: none; } }
+.guide-body { flex: 1; min-height: 0; display: flex; align-items: stretch; }
+.guide-rail {
+  width: 46px; flex: none; padding: 2px 0;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.gbtn {
+  position: relative; width: 46px; height: 38px;
+  display: grid; place-items: center;
+  border: 0; background: none; cursor: pointer; color: #e9e9ef; opacity: .8;
+}
+.gbtn svg { position: relative; z-index: 1; width: 21px; height: 21px; }
+.gbtn:hover { opacity: 1; background: rgba(255,255,255,.07); }
+.gbtn.active { opacity: 1; }
+.gbtn.active::before {
+  content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px;
+  border-radius: 0 2px 2px 0; background: #f08ac0;
+}
+.gbtn.active::after {
+  content: ""; position: absolute; inset: 3px 6px; border-radius: 4px;
+  background: rgba(255,255,255,.12);
+}
+.guide-panel {
+  width: min(270px, calc(100vw - 46px - 70px));
+  display: flex; flex-direction: column; min-height: 0;
+  padding-right: 6px;
+  animation: guide-in .26s cubic-bezier(.2,.8,.2,1) both;
+}
+.guide-panel[hidden] { display: none; }
+@keyframes guide-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.guide-title {
+  margin: 0; padding: 2px 14px 10px;
+  font: 600 22px var(--head); text-transform: uppercase; letter-spacing: .04em; color: #fff;
+  animation: guide-in .26s cubic-bezier(.2,.8,.2,1) both;
+}
+.guide-title[hidden] { display: none; }
+.guide-search { padding: 0 10px 10px; }
+.guide-search[hidden] { display: none; }
+.guide-search input {
+  width: 100%; box-sizing: border-box;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 3px;
+  padding: 8px 10px; font: 400 14px var(--body); color: #fff; outline: none;
+}
+.guide-search input:focus { border-color: #f08ac0; }
+.guide-list { list-style: none; margin: 0; padding: 0 0 10px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.guide-list { scrollbar-width: thin; scrollbar-color: rgba(240,138,192,.6) transparent; }
+.guide-list::-webkit-scrollbar { width: 4px; }
+.guide-list::-webkit-scrollbar-thumb { background: rgba(240,138,192,.6); border-radius: 2px; }
+.gitem {
+  display: flex; align-items: center; gap: 9px;
+  margin: 0 6px; padding: 7px 8px;
+  border-top: 1px solid rgba(255,255,255,.14);
+  font: 400 14px var(--body); color: #f1f1f5; cursor: pointer;
+}
+.gitem:first-child { border-top: 0; }
+.gitem:hover { background: linear-gradient(90deg, rgba(255,255,255,.12), transparent); }
+.gitem.active {
+  background: linear-gradient(90deg, #fff 0%, #ececf1 55%, rgba(236,236,241,.4) 100%);
+  color: #2a2a35; border-top-color: transparent;
+}
+.gitem.active + .gitem { border-top-color: transparent; }
+.gitem .blip, .gitem .gi { width: 20px; height: 20px; flex: none; }
+.gitem .gname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gitem .gdist { flex: none; font-size: 12px; color: #b9b9c6; font-variant-numeric: tabular-nums; }
+.gitem.active .gdist { color: #55556a; }
+.gitem.note { cursor: default; color: #b9b9c6; font-size: 13px; }
+.gitem.note:hover { background: none; }
+@media (prefers-reduced-motion: reduce) { .guide, .guide-panel, .guide-title { animation: none !important; } }
 
 /* Pause menu animation: blur fades in, side bar slides from the left, options from the right */
 @keyframes pause-bg { from { opacity: 0; } to { opacity: 1; } }

@@ -21,17 +21,28 @@
     setTimeout(() => { if (deferred) pop.hidden = false; }, 1500);
   });
 
+  // Closes with the same fade as the pause menu
+  function hide() {
+    if (pop.hidden) return;
+    pop.classList.add('closing');
+    setTimeout(() => { pop.hidden = true; pop.classList.remove('closing'); }, 170);
+  }
+  function dismiss() {
+    hide();
+    localStorage.setItem(DISMISS_KEY, Date.now());
+  }
+
   document.getElementById('install-yes').addEventListener('click', async () => {
-    pop.hidden = true;
+    hide();
     if (!deferred) return;
     deferred.prompt();
     const { outcome } = await deferred.userChoice;
     if (outcome !== 'accepted') localStorage.setItem(DISMISS_KEY, Date.now());
     deferred = null;
   });
-  document.getElementById('install-no').addEventListener('click', () => {
-    pop.hidden = true;
-    localStorage.setItem(DISMISS_KEY, Date.now());
-  });
-  window.addEventListener('appinstalled', () => { pop.hidden = true; deferred = null; });
+  document.getElementById('install-no').addEventListener('click', dismiss);
+  // Tapping the blurred background or pressing Esc also means "not now"
+  pop.addEventListener('click', (e) => { if (e.target === pop) dismiss(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) dismiss(); });
+  window.addEventListener('appinstalled', () => { hide(); deferred = null; });
 })();

@@ -181,6 +181,7 @@
       S.heading = heading;
       player.setLngLat(pos).addTo(map);
       if (S.follow) map.jumpTo({ center: pos, zoom: 16.5 });
+      toastDone();
     }
     updateRouteProgress(pos);
   }
@@ -292,6 +293,8 @@
   function setFollow(on) {
     S.follow = on;
     document.getElementById('btn-recenter').hidden = on || !S.source;
+    // While following, pinching can't twist the map (the camera owns the heading)
+    if (on) map.touchZoomRotate.disableRotation(); else map.touchZoomRotate.enableRotation();
     if (on) {
       S.cam.zoom = map.getZoom();
       S.cam.pitch = map.getPitch();
@@ -394,11 +397,24 @@
     for (let i = used; i < edgePool.length; i++) edgePool[i].hidden = true;
   }
   const edgePool = [];
+
+  // Saved marker names, like the map's place names, only appear when zoomed in close
+  function updateMarkerNames() {
+    document.body.classList.toggle('show-names', map.getZoom() >= window.IFRUT_LABEL_ZOOM);
+  }
+  map.on('zoom', updateMarkerNames);
+  updateMarkerNames();
   document.getElementById('btn-clear-route').addEventListener('click', () => clearRoute());
 
-  // If the user drags the map, stop following
-  map.on('dragstart', (e) => { if (e.originalEvent && S.follow) setFollow(false); });
-  map.on('rotatestart', (e) => { if (e.originalEvent && S.follow) setFollow(false); });
+  // If the user drags the map, stop following. A two-finger pinch only zooms:
+  // MapLibre also reports it as a drag/rotate, which used to drop follow mode
+  // and show "Recenter" every time you zoomed while navigating.
+  const pinch = (e) => {
+    const t = e.originalEvent && e.originalEvent.touches;
+    return !!(t && t.length > 1);
+  };
+  map.on('dragstart', (e) => { if (e.originalEvent && S.follow && !pinch(e)) setFollow(false); });
+  map.on('rotatestart', (e) => { if (e.originalEvent && S.follow && !pinch(e)) setFollow(false); });
   map.on('zoomstart', (e) => { if (e.originalEvent && S.follow) S.userZoomUntil = Date.now() + 8000; });
   map.on('wheel', () => { if (S.follow) S.userZoomUntil = Date.now() + 8000; });
   document.getElementById('btn-recenter').addEventListener('click', () => setFollow(true));
@@ -453,6 +469,7 @@
     try {
       const r = await fetchRoute(from, dest);
       setRoute({ ...r, dest, name });
+      toastDone();
       if (S.fullmap) {
         fitFullmap();
       } else if (!S.source) {
@@ -648,6 +665,13 @@
   }
 
   // ---------- Search ----------
+  /** Nominatim search, biased to the area around the user (or the map). */
+  async function geocode(q, limit) {
+    const c = S.pos || map.getCenter().toArray();
+    const vb = [c[0] - 0.5, c[1] + 0.5, c[0] + 0.5, c[1] - 0.5].join(',');
+    const url = `${NOMINATIM}?format=jsonv2&limit=${limit || 6}&accept-language=en&viewbox=${vb}&q=${encodeURIComponent(q)}`;
+    return (await fetch(url)).json();
+  }
   const searchForm = document.getElementById('search-form');
   const searchInput = document.getElementById('search-input');
   const resultsEl = document.getElementById('results');
@@ -656,13 +680,10 @@
     e.preventDefault();
     const q = searchInput.value.trim();
     if (!q) return;
-    const c = S.pos || map.getCenter().toArray();
-    const vb = [c[0] - 0.5, c[1] + 0.5, c[0] + 0.5, c[1] - 0.5].join(',');
-    const url = `${NOMINATIM}?format=jsonv2&limit=6&accept-language=en&viewbox=${vb}&q=${encodeURIComponent(q)}`;
     resultsEl.hidden = false;
     resultsEl.innerHTML = '<li class="r-sub">Searching…</li>';
     try {
-      const list = await (await fetch(url)).json();
+      const list = await geocode(q);
       resultsEl.innerHTML = '';
       if (!list.length) { resultsEl.innerHTML = '<li class="r-sub">No results</li>'; return; }
       list.forEach((it) => {
@@ -696,7 +717,7 @@
     saved.forEach((m) => {
       const el = document.createElement('div');
       el.className = 'blip-marker';
-      el.innerHTML = blipSVG(m.cat);
+      el.innerHTML = blipSVG(m.cat) + `<span class="blip-name">${esc(m.name)}</span>`;
       const pop = new maplibregl.Popup({ offset: 16, closeButton: true }).setDOMContent(popupContent(m));
       savedEls.set(m.id, new maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat]).setPopup(pop).addTo(map));
     });
@@ -778,7 +799,10 @@
   });
   document.getElementById('btn-resume').addEventListener('click', () => setPause(false));
   pauseEl.addEventListener('click', (e) => {
-    if (e.target === pauseEl || e.target.closest('[data-close]')) setPause(false);
+    // Tapping anywhere on the blurred area (outside the side bar and the
+    // options list) closes the menu, like a "back" tap
+    const onBlur = e.target === pauseEl || (e.target.closest('.pause-main') && !e.target.closest('.ptab'));
+    if (onBlur || e.target.closest('[data-close]')) setPause(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -795,6 +819,7 @@
       document.getElementById('btn-recenter').hidden = true;
       fitFullmap();
     } else {
+      Guide.close();
       measureHud();
       if (S.source) setFollow(true);
     }
@@ -812,9 +837,155 @@
     }
   }
 
+  // ---------- Expanded map guide (left rail) ----------
+  // Slim icon rail by default. Tapping an icon opens its list: saved markers,
+  // places of that group around the visible map, or a search box. Tapping a
+  // row sets it as the destination.
+  const Guide = (() => {
+    const rail = document.getElementById('guide-rail');
+    const panel = document.getElementById('guide-panel');
+    const titleEl = document.getElementById('guide-title');
+    const listEl = document.getElementById('guide-list');
+    const searchEl = document.getElementById('guide-search');
+    const qEl = document.getElementById('guide-q');
+    const POI = window.IFRUT_POI_MAP;
+    const W = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    const glyph = (cat) => `<svg viewBox="0 0 24 24">${CATEGORIES[cat].glyph}</svg>`;
+
+    const TABS = [
+      { id: 'search', title: 'Search', icon: `<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" ${W}/><path d="m15.5 15.5 5 5" ${W}/></svg>` },
+      { id: 'personal', title: 'Personal', icon: `<svg viewBox="0 0 24 24"><path d="M12 3 19.5 20 12 16.2 4.5 20z" fill="#fff"/></svg>` },
+      { id: 'Shops', title: 'Shops', icon: glyph('tienda') },
+      { id: 'Services', title: 'Services', icon: glyph('gasolinera') },
+      { id: 'Leisure', title: 'Leisure', icon: glyph('comida') },
+      { id: 'Transport', title: 'Transport', icon: glyph('aeropuerto') },
+      { id: 'Points', title: 'Points', icon: glyph('mision') }
+    ];
+    let current = null;
+    let activeKey = null;
+
+    TABS.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'gbtn'; b.dataset.g = t.id;
+      b.title = t.title; b.setAttribute('aria-label', t.title);
+      b.innerHTML = t.icon;
+      b.addEventListener('click', () => (current === t.id ? close() : open(t.id)));
+      rail.appendChild(b);
+    });
+
+    const here = () => S.pos || map.getCenter().toArray();
+    const fmt = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 10) * 10 + ' m');
+
+    function open(id) {
+      current = id;
+      const t = TABS.find((x) => x.id === id);
+      rail.querySelectorAll('.gbtn').forEach((b) => b.classList.toggle('active', b.dataset.g === id));
+      titleEl.textContent = t.title;
+      titleEl.hidden = false;
+      panel.hidden = false;
+      // Restart the slide-in animation on every switch
+      [panel, titleEl].forEach((el) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; });
+      searchEl.hidden = id !== 'search';
+      if (id === 'search') { render(lastResults, 'Type a place and press Enter'); qEl.focus(); } else refresh();
+    }
+    function close() {
+      current = null;
+      panel.hidden = true;
+      titleEl.hidden = true;
+      rail.querySelectorAll('.gbtn').forEach((b) => b.classList.remove('active'));
+    }
+
+    /** Places of a group, from the map tiles around the visible area. */
+    function placesOf(group) {
+      const cats = new Set(Object.keys(CATEGORIES).filter((k) => CATEGORIES[k].group === group));
+      const out = [];
+      const seen = new Set();
+      const add = (name, cat, ll) => {
+        const key = name + '|' + ll[0].toFixed(3) + ',' + ll[1].toFixed(3);
+        if (!name || seen.has(key)) return;
+        seen.add(key);
+        out.push({ name, cat, ll, d: Geo.distance(here(), ll) });
+      };
+      saved.filter((m) => cats.has(m.cat)).forEach((m) => add(m.name, m.cat, [m.lng, m.lat]));
+      map.querySourceFeatures('omt', { sourceLayer: 'poi' }).forEach((f) => {
+        const cat = POI[f.properties.class];
+        if (!cat || !cats.has(cat)) return;
+        add(f.properties['name:es'] || f.properties.name, cat, f.geometry.coordinates);
+      });
+      if (cats.has('aeropuerto')) {
+        map.querySourceFeatures('omt', { sourceLayer: 'aerodrome_label' }).forEach((f) => {
+          add(f.properties['name:es'] || f.properties.name, 'aeropuerto', f.geometry.coordinates);
+        });
+      }
+      return out.sort((a, b) => a.d - b.d).slice(0, 60);
+    }
+
+    function refresh() {
+      if (!current || current === 'search') return;
+      if (current === 'personal') {
+        const items = [];
+        if (S.pos) items.push({ name: 'You', icon: TABS[1].icon, ll: S.pos, self: true });
+        saved.forEach((m) => items.push({ name: m.name, cat: m.cat, ll: [m.lng, m.lat], d: Geo.distance(here(), [m.lng, m.lat]) }));
+        render(items, 'No saved markers yet. Long-press the map to add one.');
+      } else {
+        render(placesOf(current), 'Nothing here. Move or zoom the map to find places.');
+      }
+    }
+
+    let lastResults = [];
+    searchEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = qEl.value.trim();
+      if (!q) return;
+      render([], 'Searching…');
+      try {
+        const list = await geocode(q, 10);
+        lastResults = list.map((it) => {
+          const ll = [+it.lon, +it.lat];
+          return { name: it.display_name.split(', ')[0], cat: 'poi', ll, d: Geo.distance(here(), ll) };
+        });
+        if (current === 'search') render(lastResults, 'No results');
+      } catch (err) {
+        if (current === 'search') render([], 'Search failed');
+      }
+    });
+
+    function render(items, empty) {
+      listEl.innerHTML = '';
+      if (!items.length) {
+        const li = document.createElement('li');
+        li.className = 'gitem note'; li.textContent = empty;
+        listEl.appendChild(li);
+        return;
+      }
+      items.forEach((it) => {
+        const li = document.createElement('li');
+        const key = it.ll[0].toFixed(5) + ',' + it.ll[1].toFixed(5);
+        li.className = 'gitem' + (key === activeKey ? ' active' : '');
+        const icon = it.cat ? blipSVG(it.cat) : `<span class="gi">${it.icon}</span>`;
+        li.innerHTML = `${icon}<span class="gname">${esc(it.name)}</span>${it.d != null ? `<span class="gdist">${fmt(it.d)}</span>` : ''}`;
+        li.addEventListener('click', () => {
+          listEl.querySelectorAll('.gitem.active').forEach((x) => x.classList.remove('active'));
+          li.classList.add('active');
+          activeKey = key;
+          if (it.self) { map.easeTo({ center: it.ll, zoom: 16, duration: 700 }); return; }
+          toast('Calculating route…');
+          goTo(it.ll.slice(), it.name);
+        });
+        listEl.appendChild(li);
+      });
+    }
+
+    // The group lists follow the map: refresh when it stops moving
+    map.on('moveend', () => { if (S.fullmap && current && current !== 'search' && current !== 'personal') refresh(); });
+
+    return { isOpen: () => !!current, close, refresh };
+  })();
+
   // On the expanded map, tapping a place (or an icon) sets it as the destination
   map.on('click', (e) => {
     if (!S.fullmap) return;
+    if (Guide.isOpen()) { Guide.close(); return; }
     const box = [[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]];
     const layers = ['poi-icons', 'airport-icons'].filter((id) => map.getLayer(id));
     const poi = layers.length ? map.queryRenderedFeatures(box, { layers })[0] : null;
@@ -857,12 +1028,29 @@
 
   // ---------- Utilities ----------
   let toastTimer;
+  /** Status message. Messages ending in "…" are "busy" and get a loading animation. */
   function toast(msg) {
     const t = document.getElementById('toast');
-    t.textContent = msg;
+    const busy = msg.endsWith('…');
+    t.innerHTML = `<span class="t-dot"></span><span>${esc(msg)}</span>`;
+    t.classList.toggle('busy', busy);
+    t.classList.remove('leaving');
+    // Replay the entrance animation if it was already showing
+    if (!t.hidden) { t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; }
     t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+    toastTimer = setTimeout(() => {
+      t.classList.add('leaving');
+      toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove('leaving'); }, 200);
+    }, busy ? 4000 : 2600);
+  }
+  /** The task a "busy" message was about finished: let it slide out now. */
+  function toastDone() {
+    const t = document.getElementById('toast');
+    if (t.hidden || !t.classList.contains('busy')) return;
+    clearTimeout(toastTimer);
+    t.classList.add('leaving');
+    toastTimer = setTimeout(() => { t.hidden = true; t.classList.remove('leaving'); }, 200);
   }
   function load(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } }
   function save(k, v) { localStorage.setItem(k, JSON.stringify(v)); }

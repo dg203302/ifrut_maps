@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="css/gps.css?v=16">
+  <link rel="stylesheet" href="css/gps.css?v=23">
 </head>
 <body>
   <div id="map"></div>
@@ -100,20 +100,45 @@
     </section>
   </div>
 
+  <!-- Expanded map guide: icon rail on the left; tapping one opens its list -->
+  <aside class="guide" id="guide" aria-label="Map guide">
+    <h3 class="guide-title" id="guide-title" hidden></h3>
+    <div class="guide-body">
+    <nav class="guide-rail" id="guide-rail"></nav>
+    <section class="guide-panel" id="guide-panel" hidden>
+      <form class="guide-search" id="guide-search" autocomplete="off" hidden>
+        <input type="search" id="guide-q" placeholder="Search a place" enterkeyhint="search">
+      </form>
+      <ul class="guide-list" id="guide-list"></ul>
+    </section>
+    </div>
+  </aside>
+
   <button class="recenter" id="btn-recenter" hidden>Recenter</button>
 
   <div class="debug" id="debug" hidden></div>
   <div class="toast" id="toast" hidden></div>
 
-  <!-- Install as an app (Android) -->
-  <div class="install" id="install" hidden role="dialog" aria-label="Install iFrut GPS">
-    <img class="install-icon" src="icons/icon-192.png" alt="">
-    <div class="install-info">
-      <div class="install-title">Install iFrut GPS</div>
-      <div class="install-sub">Full screen, from your home screen</div>
+  <!-- Install as an app (Android): same look as the pause menu -->
+  <div class="install" id="install" hidden role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div class="install-card">
+      <aside class="install-side">
+        <div class="pause-logo">iF</div>
+        <div class="install-tag">Web app</div>
+      </aside>
+      <div class="install-main">
+        <h3 id="install-title">Install iFrut GPS</h3>
+        <div class="prow static">Full screen, no browser bars</div>
+        <div class="prow static">Opens from your home screen</div>
+        <div class="prow static">Works offline once loaded</div>
+        <div class="install-actions">
+          <button class="pnav active" id="install-yes">
+            <svg viewBox="0 0 24 24"><path d="M12 4v11 M7 10.5l5 5 5-5 M5 20h14"/></svg>Install</button>
+          <button class="pnav" id="install-no">
+            <svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6 M4 12h16"/></svg>Not now</button>
+        </div>
+      </div>
     </div>
-    <button class="btn ghost" id="install-no">Not now</button>
-    <button class="btn primary" id="install-yes">Install</button>
   </div>
 
   <!-- Marker dialog -->
@@ -131,10 +156,10 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
-  <script src="js/icons.js?v=5"></script>
-  <script src="js/gps-style.js?v=17"></script>
+  <script src="js/icons.js?v=7"></script>
+  <script src="js/gps-style.js?v=18"></script>
   <script src="js/sensors.js?v=4"></script>
-  <script src="js/gps.js?v=31"></script>
-  <script src="js/pwa.js?v=2"></script>
+  <script src="js/gps.js?v=34"></script>
+  <script src="js/pwa.js?v=3"></script>
 </body>
 </html>
