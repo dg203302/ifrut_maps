@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="css/gps.css?v=31">
+  <link rel="stylesheet" href="css/gps.css?v=35">
 </head>
 <body>
   <div id="map"></div>
@@ -86,12 +86,6 @@
         <button class="prow" id="btn-clear-route" data-close hidden>Clear route</button>
         <button class="prow" id="btn-demo" data-close>Demo mode</button>
       </div>
-      <div class="ptab" data-tab="ajustes" hidden>
-        <h3>Settings</h3>
-        <button class="prow" id="btn-view">View: 3D</button>
-        <button class="prow" id="btn-north">Orientation: heading up</button>
-        <button class="prow" id="btn-debug">Sensor data</button>
-      </div>
       <div class="ptab" data-tab="creditos" hidden>
         <h3>Credits</h3>
         <a class="prow" href="https://www.diegogarcia-dev.com.ar" target="_blank" rel="noopener">Made by Diego García <span class="prow-sub">diegogarcia-dev.com.ar ↗</span></a>
@@ -99,6 +93,64 @@
         <div class="prow static">Routing: OSRM · Rendering: MapLibre</div>
       </div>
     </section>
+  </div>
+
+  <!-- Settings: full-screen section over the pause menu (purple gradient, palms) -->
+  <div class="settings" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="set-title">
+    <svg class="set-palms" id="set-palms" viewBox="0 0 1000 620" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"></svg>
+    <header class="set-head">
+      <h2 id="set-title">Settings</h2>
+      <nav class="set-tabs" id="set-tabs">
+        <span class="set-key">Q</span>
+        <button class="set-tab active" data-group="map">Map</button>
+        <button class="set-tab" data-group="display">Display</button>
+        <button class="set-tab" data-group="adv">Advanced</button>
+        <span class="set-key">E</span>
+      </nav>
+    </header>
+    <div class="set-body">
+      <div class="set-list" id="set-list">
+        <section class="set-sec" data-group="map">
+          <div class="set-group">Camera</div>
+          <button class="srow" id="btn-view" data-title="Camera View" data-desc="Tilts the map into a &lt;b&gt;3D&lt;/b&gt; perspective while driving, or keeps it flat from above in &lt;b&gt;2D&lt;/b&gt;.">
+            <span class="s-label">Camera View</span>
+            <span class="s-sel"><span class="s-val">3D</span><span class="s-n">2 / 2</span><span class="s-arr">‹</span><span class="s-arr">›</span></span>
+          </button>
+          <button class="srow" id="btn-north" data-title="Map Orientation" data-desc="&lt;b&gt;Heading up&lt;/b&gt; turns the map with you as you drive. &lt;b&gt;North up&lt;/b&gt; keeps north fixed at the top of the screen.">
+            <span class="s-label">Map Orientation</span>
+            <span class="s-sel"><span class="s-val">Heading up</span><span class="s-n">1 / 2</span><span class="s-arr">‹</span><span class="s-arr">›</span></span>
+          </button>
+          <div class="set-group set-group-gap">Icons</div>
+          <button class="srow" id="btn-icons" data-title="Icon Size" data-desc="Size of the &lt;b&gt;map icons&lt;/b&gt;, your &lt;b&gt;player arrow&lt;/b&gt;, the &lt;b&gt;north&lt;/b&gt; marker and the destination. &lt;b&gt;Large&lt;/b&gt; is easier to read at a glance while driving.">
+            <span class="s-label">Icon Size</span>
+            <span class="s-sel"><span class="s-val">Normal</span><span class="s-n">2 / 3</span><span class="s-arr">‹</span><span class="s-arr">›</span></span>
+          </button>
+        </section>
+        <section class="set-sec" data-group="display" hidden>
+          <div class="set-group">Visual Effects</div>
+          <button class="srow" id="btn-buildings" data-title="3D Buildings" data-desc="Raises buildings close to their &lt;b&gt;real height&lt;/b&gt;. Looks great, but uses more &lt;b&gt;battery&lt;/b&gt; on older phones.">
+            <span class="s-label">3D Buildings</span>
+            <span class="s-tog"><span class="s-val">Off</span><span class="s-pill"></span></span>
+          </button>
+        </section>
+        <section class="set-sec" data-group="adv" hidden>
+          <div class="set-group">Debug</div>
+          <button class="srow" id="btn-debug" data-title="Sensor Data" data-desc="Shows live readings from the &lt;b&gt;GPS&lt;/b&gt; and the phone's &lt;b&gt;motion sensors&lt;/b&gt; in a small panel over the map.">
+            <span class="s-label">Sensor Data</span>
+            <span class="s-tog"><span class="s-val">Off</span><span class="s-pill"></span></span>
+          </button>
+        </section>
+        <div class="set-count"><b id="set-idx">1</b> / <span id="set-total">2</span></div>
+      </div>
+      <aside class="set-desc" id="set-desc">
+        <h4 id="set-desc-title"></h4>
+        <p id="set-desc-text"></p>
+      </aside>
+    </div>
+    <footer class="set-foot">
+      <button class="set-hint" id="set-restore">Restore all <span class="key">R</span></button>
+      <button class="set-hint set-back" id="set-back"><svg class="set-back-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 4 12l6 6 M4 12h16"/></svg>Back <span class="key">Esc</span></button>
+    </footer>
   </div>
 
   <!-- Expanded map guide: icon rail on the left; tapping one opens its list -->
@@ -158,10 +210,10 @@
 
   <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
   <script src="js/icons.js?v=7"></script>
-  <script src="js/gps-style.js?v=20"></script>
+  <script src="js/gps-style.js?v=22"></script>
   <script src="js/sensors.js?v=4"></script>
   <script src="js/tilepoi.js?v=1"></script>
-  <script src="js/gps.js?v=42"></script>
+  <script src="js/gps.js?v=45"></script>
   <script src="js/pwa.js?v=4"></script>
 </body>
 </html>

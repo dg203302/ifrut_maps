@@ -45,6 +45,14 @@
   const isNight = () => { const h = new Date().getHours(); return h >= 19 || h < 7; };
   const palette = () => (isNight() ? 'miniNoche' : 'mini');
   S.palette = palette();
+  S.buildings3d = load('ifrut.gps.buildings3d', false);
+  window.IFRUT_SET_BUILDINGS_3D(S.buildings3d);
+  // Icon size (settings): map icons, player arrow, north and destination markers
+  const ICON_SIZES = [['Small', 0.8], ['Normal', 1], ['Large', 1.35]];
+  S.iconSize = Math.min(2, Math.max(0, load('ifrut.gps.iconSize', 1) | 0));
+  S.iconScale = ICON_SIZES[S.iconSize][1];
+  document.documentElement.style.setProperty('--icon-scale', S.iconScale);
+  window.IFRUT_SET_ICON_SCALE(S.iconScale);
 
   // ---------- Map ----------
   const map = new maplibregl.Map({
@@ -116,10 +124,10 @@
   /** Turns the SVG icons into map images. */
   function addBlipImages() {
     const jobs = Object.keys(CATEGORIES).map((id) => new Promise((resolve) => {
-      const img = new Image(96, 96);
-      img.onload = () => { if (!map.hasImage('blip-' + id)) map.addImage('blip-' + id, img, { pixelRatio: 3 }); resolve(); };
+      const img = new Image(128, 128);
+      img.onload = () => { if (!map.hasImage('blip-' + id)) map.addImage('blip-' + id, img, { pixelRatio: 4 }); resolve(); };
       img.onerror = resolve;
-      const svg = blipSVG(id).replace('<svg ', '<svg width="96" height="96" ');
+      const svg = blipSVG(id).replace('<svg ', '<svg width="128" height="128" ');
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }));
     return Promise.all(jobs);
@@ -352,7 +360,7 @@
     const bearing = map.getBearing();
 
     // North
-    const n = edgePoint(o, -bearing, W, H, 22);
+    const n = edgePoint(o, -bearing, W, H, 22 * S.iconScale);
     fNorth.style.transform = `translate(${n.x}px, ${n.y}px)`;
 
     // Distance and destination
@@ -366,7 +374,7 @@
       if (near && inside) {
         fDest.hidden = true;
       } else {
-        const p = edgePoint(o, Geo.bearing(here, S.route.dest) - bearing, W, H, 22);
+        const p = edgePoint(o, Geo.bearing(here, S.route.dest) - bearing, W, H, 22 * S.iconScale);
         fDest.hidden = false;
         fDest.style.transform = `translate(${p.x}px, ${p.y}px)`;
       }
@@ -389,7 +397,7 @@
       let el = edgePool[used];
       if (!el) { el = document.createElement('div'); el.className = 'frame-blip'; frameEl.appendChild(el); edgePool.push(el); }
       if (el.dataset.cat !== m.cat) { el.innerHTML = blipSVG(m.cat); el.dataset.cat = m.cat; }
-      const e = edgePoint(o, Geo.bearing(here, ll) - bearing, W, H, 16);
+      const e = edgePoint(o, Geo.bearing(here, ll) - bearing, W, H, 16 * S.iconScale);
       el.style.transform = `translate(${e.x}px, ${e.y}px)`;
       el.hidden = false;
       used++;
@@ -828,7 +836,9 @@
   };
   pauseEl.querySelectorAll('.pnav').forEach((b) => b.addEventListener('click', () => {
     if (!b.dataset.tab) return;
-    if (b.dataset.tab === 'mapa') { setPause(false); setFullmap(true); } else showTab(b.dataset.tab);
+    if (b.dataset.tab === 'mapa') { setPause(false); setFullmap(true); }
+    else if (b.dataset.tab === 'ajustes') openSettings();
+    else showTab(b.dataset.tab);
   }));
   document.getElementById('btn-menu').addEventListener('click', () => {
     // From the expanded map, ☰ goes straight back to the live map
@@ -1084,16 +1094,225 @@
   });
 
 
+  // ---------- Settings: full-screen section over the pause menu ----------
+  // Rows show a value + "n / total" selector or an On/Off pink switch. The
+  // highlighted row is described on the right; tabs group the rows.
+  const setEl = document.getElementById('settings');
+  // Palm silhouettes for the settings background, built like a real coconut
+  // palm: a tapered, slightly bowed trunk with growth rings and a flared base;
+  // a crown of pinnate fronds whose stem arches up and falls, with leaflets
+  // hanging in a "V" (longest mid-frond); a couple of dry fronds drooping
+  // along the trunk and a cluster of coconuts. Seeded, so it never changes.
+  (function buildPalms(svg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const jit = (v) => (rnd() * 2 - 1) * v;
+    const f = (n) => n.toFixed(1);
+    const bez = (p0, p1, p2, p3, t) => {
+      const u = 1 - t;
+      return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]];
+    };
+    const norm = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+
+    function trunk(x, y, cx, cy, bow, sc) {
+      const p0 = [x, y], p3 = [cx, cy];
+      const p1 = [x + bow * 0.2, y - (y - cy) * 0.35], p2 = [cx + bow, cy + (y - cy) * 0.3];
+      const L = [], R = [];
+      const N = 48;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        const [px, py] = bez(p0, p1, p2, p3, t);
+        const [qx, qy] = bez(p0, p1, p2, p3, Math.min(1, t + 0.01));
+        const [tx, ty] = norm(qx - px, qy - py);
+        // Taper, flare at the foot and slight bulges for the growth rings
+        let w = (4.2 + 4.8 * Math.pow(1 - t, 1.3)) * sc;
+        w += Math.max(0, 0.07 - t) / 0.07 * 6 * sc;
+        w *= 1 + 0.07 * Math.abs(Math.sin(t * 58));
+        L.push([px - ty * w, py + tx * w]);
+        R.push([px + ty * w, py - tx * w]);
+      }
+      return 'M' + L.map((q) => f(q[0]) + ' ' + f(q[1])).join('L') + 'L' + R.reverse().map((q) => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z';
+    }
+
+    // sgn: -1 left / 1 right; th: angle the stem leaves the crown at (deg, up
+    // is positive); each third of the stem bends further down under its weight
+    function frond(C, sgn, th, L, sc, dry) {
+      const bendA = dry ? 25 : 38 + jit(6), bendB = dry ? 50 : 85 + jit(10);
+      const step = (p, deg, k) => { const r = deg * Math.PI / 180; return [p[0] + sgn * Math.cos(r) * L * k, p[1] - Math.sin(r) * L * k]; };
+      const p1 = step(C, th, 0.36);
+      const p2 = step(p1, th - bendA, 0.36);
+      const p3 = step(p2, th - bendB, 0.3);
+      const P = (t) => bez(C, p1, p2, p3, t);
+      // Stem: a thin tapered blade along the curve
+      let d = '';
+      const stemW = 1.6 * sc;
+      const pts = [];
+      for (let i = 0; i <= 20; i++) pts.push(P(i / 20));
+      const up = [], dn = [];
+      pts.forEach((q, i) => {
+        const r = pts[Math.min(i + 1, 20)], l = pts[Math.max(i - 1, 0)];
+        const [tx, ty] = norm(r[0] - l[0], r[1] - l[1]);
+        const w = stemW * (1 - i / 22);
+        up.push([q[0] - ty * w, q[1] + tx * w]); dn.push([q[0] + ty * w, q[1] - tx * w]);
+      });
+      d += 'M' + up.map((q) => f(q[0]) + ' ' + f(q[1])).join('L') + 'L' + dn.reverse().map((q) => f(q[0]) + ' ' + f(q[1])).join('L') + 'Z';
+      // Leaflets on both sides
+      const sides = { 1: '', '-1': '' };
+      const count = dry ? 14 : 26;
+      const lmax = L * (dry ? 0.16 : 0.19);
+      for (let i = 0; i < count; i++) {
+        const t = 0.07 + (i / count) * 0.92;
+        const B = P(t), B2 = P(t + 0.01);
+        const [tx, ty] = norm(B2[0] - B[0], B2[1] - B[1]);
+        const len = lmax * Math.pow(Math.sin(Math.PI * (0.12 + 0.88 * t)), 0.75) * (0.85 + rnd() * 0.3);
+        const lw = 1.25 * sc * (1 - t * 0.5);
+        for (const side of [1, -1]) {
+          const nx = -ty * side, ny = tx * side;
+          const g = dry ? 1.4 : 0.55;
+          const [dx, dy] = norm(tx * 0.85 + nx * 0.6, ty * 0.85 + ny * 0.6 + g);
+          const tip = [B[0] + dx * len, B[1] + dy * len + len * 0.12];
+          const mid = [B[0] + dx * len * 0.5 - ny * len * 0.06, B[1] + dy * len * 0.5 + len * 0.02];
+          sides[side] += `M${f(B[0] - tx * lw)} ${f(B[1] - ty * lw)}Q${f(mid[0] - tx * lw)} ${f(mid[1] - ty * lw)} ${f(tip[0])} ${f(tip[1])}` +
+            `Q${f(mid[0] + tx * lw)} ${f(mid[1] + ty * lw)} ${f(B[0] + tx * lw)} ${f(B[1] + ty * lw)}Z`;
+        }
+      }
+      return [d, sides[1], sides[-1]];
+    }
+
+    // [base x, height, lean, scale, opacity]
+    const palms = [[470, 215, -0.2, 0.62, 0.42], [610, 345, -0.1, 0.95, 0.6], [800, 265, 0.16, 0.8, 0.48], [945, 390, 0.06, 1.05, 0.55]];
+    for (const [x, h, lean, sc, op] of palms) {
+      const y = 620;
+      const C = [x + lean * h, y - h];
+      const parts = [trunk(x, y, C[0], C[1], lean * h * 0.35 + jit(10), sc)];
+      const L = h * 0.58;
+      // [side, exit angle, length]: a star of fronds, longest near horizontal,
+      // short ones toward/away from us, and a young spear leaf near the top
+      const fronds = [[-1, 62, 0.7], [-1, 38, 0.95], [-1, 14, 1], [-1, -12, 0.85],
+        [1, 70, 0.62], [1, 44, 0.9], [1, 20, 1], [1, -6, 0.9], [1, -30, 0.7], [-1, 84, 0.45]];
+      for (const [sg, th, k] of fronds) parts.push(...frond(C, sg, th + jit(7), L * k * (0.9 + rnd() * 0.2), sc, false));
+      parts.push(...frond(C, -1, -62 + jit(6), L * 0.42, sc, true), ...frond(C, 1, -70 + jit(6), L * 0.38, sc, true));
+      let d = '';
+      // Coconuts under the crown
+      for (let k = 0; k < 4; k++) {
+        const r = (3.4 + rnd()) * sc;
+        const cx = C[0] + (k - 1.5) * 5 * sc + jit(1.5), cy = C[1] + (5 + (k % 2) * 4) * sc;
+        d += `M${f(cx - r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
+      }
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', 'palm');
+      g.setAttribute('opacity', op);
+      parts.push(d);
+      for (const pd of parts) {
+        if (!pd) continue;
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', pd); path.setAttribute('fill', 'currentColor');
+        g.append(path);
+      }
+      svg.append(g);
+    }
+  })(document.getElementById('set-palms'));
+  const setSel = (btn, val, n, total) => {
+    btn.querySelector('.s-val').textContent = val;
+    btn.querySelector('.s-n').textContent = n + ' / ' + total;
+  };
+  const setTog = (btn, on) => {
+    btn.classList.toggle('on', on);
+    btn.querySelector('.s-val').textContent = on ? 'On' : 'Off';
+  };
+  const setTabs = [...setEl.querySelectorAll('.set-tab')];
+  const setSecs = [...setEl.querySelectorAll('.set-sec')];
+  const setDesc = document.getElementById('set-desc');
+  let setGroup = 'map';
+  const visRows = () => [...setEl.querySelectorAll(`.set-sec[data-group="${setGroup}"] .srow`)];
+  const pickRow = (row) => {
+    const rows = visRows();
+    if (row.classList.contains('sel') && setDesc.textContent.trim()) return;
+    setEl.querySelectorAll('.srow').forEach((r) => r.classList.toggle('sel', r === row));
+    document.getElementById('set-idx').textContent = rows.indexOf(row) + 1;
+    document.getElementById('set-desc-title').textContent = row.dataset.title;
+    document.getElementById('set-desc-text').innerHTML = row.dataset.desc;
+    setDesc.classList.remove('swap'); void setDesc.offsetWidth; setDesc.classList.add('swap');
+  };
+  const showGroup = (g) => {
+    setGroup = g;
+    setTabs.forEach((t) => t.classList.toggle('active', t.dataset.group === g));
+    setSecs.forEach((sec) => { sec.hidden = sec.dataset.group !== g; });
+    const rows = visRows();
+    rows.forEach((r, i) => r.style.setProperty('--i', i));
+    document.getElementById('set-total').textContent = rows.length;
+    pickRow(rows[0]);
+  };
+  setTabs.forEach((t) => t.addEventListener('click', () => showGroup(t.dataset.group)));
+  setEl.querySelectorAll('.srow').forEach((r) => {
+    r.addEventListener('mouseenter', () => pickRow(r));
+    r.addEventListener('focus', () => pickRow(r));
+  });
+  let setTimer = 0;
+  const openSettings = () => {
+    clearTimeout(setTimer);
+    setEl.classList.remove('closing');
+    setEl.hidden = false;
+    showGroup('map');
+  };
+  const closeSettings = () => {
+    if (setEl.hidden) return;
+    setEl.classList.add('closing');
+    setTimer = setTimeout(() => { setEl.hidden = true; setEl.classList.remove('closing'); }, 200);
+  };
+  document.getElementById('set-back').addEventListener('click', closeSettings);
+  // Keyboard: Q/E tabs, up/down rows, left/right/Enter change, R restore, Esc back
+  document.addEventListener('keydown', (e) => {
+    if (setEl.hidden || setEl.classList.contains('closing')) return;
+    const k = e.key.toLowerCase();
+    const rows = visRows();
+    const cur = rows.findIndex((r) => r.classList.contains('sel'));
+    const gi = setTabs.findIndex((t) => t.dataset.group === setGroup);
+    if (k === 'escape') { e.stopImmediatePropagation(); closeSettings(); }
+    else if (k === 'q' || k === 'e') showGroup(setTabs[(gi + (k === 'e' ? 1 : -1) + setTabs.length) % setTabs.length].dataset.group);
+    else if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); rows[(cur + (k === 'arrowdown' ? 1 : -1) + rows.length) % rows.length].focus(); }
+    else if ((k === 'arrowleft' || k === 'arrowright') && rows[cur]) { e.preventDefault(); rows[cur].dispatchEvent(new MouseEvent('click', { bubbles: true, detail: k === 'arrowleft' ? -1 : 1 })); }
+    else if (k === 'r') document.getElementById('set-restore').click();
+  }, true);
+
   const btnView = document.getElementById('btn-view');
   btnView.addEventListener('click', () => {
     S.view3d = !S.view3d;
-    btnView.textContent = S.view3d ? 'View: 3D' : 'View: 2D';
+    setSel(btnView, S.view3d ? '3D' : '2D', S.view3d ? 2 : 1, 2);
     if (!S.follow) map.easeTo({ pitch: S.view3d ? 55 : 0 });
+  });
+  const btnBuildings = document.getElementById('btn-buildings');
+  const buildingsLabel = () => setTog(btnBuildings, S.buildings3d);
+  buildingsLabel();
+  btnBuildings.addEventListener('click', () => {
+    S.buildings3d = !S.buildings3d;
+    save('ifrut.gps.buildings3d', S.buildings3d);
+    buildingsLabel();
+    if (map.isStyleLoaded()) {
+      window.IFRUT_SET_BUILDINGS_3D(S.buildings3d, map, S.palette);
+      if (isWaypoint()) applyRouteColor();
+    } else window.IFRUT_SET_BUILDINGS_3D(S.buildings3d);
+    toast(S.buildings3d ? '3D buildings on' : '3D buildings off');
+  });
+  const btnIcons = document.getElementById('btn-icons');
+  const iconsLabel = () => setSel(btnIcons, ICON_SIZES[S.iconSize][0], S.iconSize + 1, ICON_SIZES.length);
+  iconsLabel();
+  btnIcons.addEventListener('click', (e) => {
+    // Left arrow (mouse or key) goes down a size, anything else goes up; it wraps
+    const back = e.detail === -1 || (e.target.closest && e.target.closest('.s-arr') === btnIcons.querySelectorAll('.s-arr')[0]);
+    S.iconSize = (S.iconSize + (back ? -1 : 1) + ICON_SIZES.length) % ICON_SIZES.length;
+    S.iconScale = ICON_SIZES[S.iconSize][1];
+    save('ifrut.gps.iconSize', S.iconSize);
+    document.documentElement.style.setProperty('--icon-scale', S.iconScale);
+    window.IFRUT_SET_ICON_SCALE(S.iconScale, map);
+    iconsLabel();
   });
   const btnNorth = document.getElementById('btn-north');
   btnNorth.addEventListener('click', () => {
     S.headingUp = !S.headingUp;
-    btnNorth.textContent = S.headingUp ? 'Orientation: heading up' : 'Orientation: north up';
+    setSel(btnNorth, S.headingUp ? 'Heading up' : 'North up', S.headingUp ? 1 : 2, 2);
     if (!S.follow) map.easeTo({ bearing: 0 });
     toast(S.headingUp ? 'Heading up' : 'North up');
   });
@@ -1103,7 +1322,15 @@
   const btnDebug = document.getElementById('btn-debug');
   btnDebug.addEventListener('click', () => {
     debugEl.hidden = !debugEl.hidden;
-    btnDebug.textContent = debugEl.hidden ? 'Sensor data' : 'Hide sensor data';
+    setTog(btnDebug, !debugEl.hidden);
+  });
+  document.getElementById('set-restore').addEventListener('click', () => {
+    if (!S.view3d) btnView.click();
+    if (!S.headingUp) btnNorth.click();
+    if (S.buildings3d) btnBuildings.click();
+    if (!debugEl.hidden) btnDebug.click();
+    if (S.iconSize !== 1) { S.iconSize = 0; btnIcons.click(); }
+    toast('Settings restored');
   });
 
   // ---------- Keep screen on ----------

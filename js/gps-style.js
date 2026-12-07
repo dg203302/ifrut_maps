@@ -11,7 +11,7 @@
       grass: '#a2a99f', sand: '#bfb8a4', water: '#8199a9', waterEdge: '#90a9b8',
       motorway: '#dcdddf', trunk: '#d7d8da', primary: '#d2d3d5', secondary: '#cbcccf', minor: '#c3c4c7',
       service: '#babbbe', path: '#b5b6b9', rail: '#9b9c9f', runway: '#bebfc2',
-      bLow: '#9fa0a4', bMid: '#a3a4a8', bHigh: '#a8a9ad', bOpacity: 0.7, heightScale: 0.12, roadScale: 2.3, roadBlur: 0, flatBuildings: true, bFlat: '#9b9ca0', hidePaths: true,
+      bLow: '#9aa1ad', bMid: '#9ea6b3', bHigh: '#a4acba', bOpacity: 0.7, heightScale: 0.12, roadScale: 2.3, roadBlur: 0, flatBuildings: true, bFlat: '#969eab', hidePaths: true,
       label: '#ffffff', labelDim: '#ffffff', halo: '#555', waterLabel: '#ffffff',
       labels: false,
       routeGlow: '#ff3d9a', routeGlowOpacity: 0.45, routeCasing: '#e8378f', routeLine: '#f2559f', routeCore: '#ffc4e1',
@@ -26,7 +26,7 @@
     sand: '#4a4659', water: '#23233d', waterEdge: '#2d2d4b',
     motorway: '#a59fb4', trunk: '#9f99ae', primary: '#9893a8', secondary: '#8f8aa0', minor: '#878197',
     service: '#77728a', path: '#625e76', rail: '#4e4a63', runway: '#57536c',
-    bLow: '#3b3851', bMid: '#3e3b55', bHigh: '#433f5a', bOpacity: 0.8, bFlat: '#2c2a42',
+    bLow: '#363a57', bMid: '#393e5c', bHigh: '#3e4463', bOpacity: 0.8, bFlat: '#292d47',
     sky: { 'sky-color': '#2a2840', 'horizon-color': '#322f48', 'fog-color': '#2f2c45',
       'sky-horizon-blend': 0.8, 'horizon-fog-blend': 0.9, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }
   });
@@ -34,7 +34,11 @@
   const is = (prop, vals) => ['match', ['get', prop], vals, true, false];
   const notTunnel = ['!=', ['get', 'brunnel'], 'tunnel'];
   let RS = 1; // road width scale for the current theme
+  let IS = 1; // icon size scale (settings: small / normal / large)
   let RB = 0; // road edge blur
+  // 3D buildings option (settings menu): extrudes buildings at near their real height
+  let B3D = false;
+  const B3D_HEIGHT = 0.8;
   // After the last stop it keeps doubling per level (true size) up to z22, so roads
   // don't look thin at the minimap's very close zoom.
   const width = (stops) => {
@@ -65,7 +69,8 @@
   function baseLayers(C) {
     RS = C.roadScale || 1;
     RB = C.roadBlur || 0;
-    const hs = C.heightScale || 1;
+    const flat = !!C.flatBuildings && !B3D;
+    const hs = B3D ? B3D_HEIGHT : (C.heightScale || 1);
     return [
       { id: 'bg', type: 'background', paint: { 'background-color': C.land } },
 
@@ -99,7 +104,7 @@
 
       // Flat buildings under the roads (minimap)
       { id: 'building-flat', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14,
-        layout: { visibility: vis(!!C.flatBuildings) },
+        layout: { visibility: vis(flat) },
         paint: { 'fill-color': C.bFlat || C.bLow, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 16, 1] } },
 
       // Sidewalks and paths: the game minimap doesn't show them
@@ -115,7 +120,7 @@
       road('rail', ['rail', 'transit'], C.rail, [[12, 0.5], [18, 3]], 12, { 'line-dasharray': [3, 3] }),
 
       { id: 'building-3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14,
-        layout: { visibility: vis(!C.flatBuildings) },
+        layout: { visibility: vis(!flat) },
         paint: {
           'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6],
             0, C.bLow, 30, C.bMid, 120, C.bHigh],
@@ -161,6 +166,7 @@
 
   // Icons show from a fairly wide view; their names only when zoomed in close.
   const POI_ICON_ZOOM = 13;
+  const poiSize = () => ['interpolate', ['linear'], ['zoom'], POI_ICON_ZOOM, 0.85 * IS, 16, 1.1 * IS, 18, 1.35 * IS];
   const POI_LABEL_ZOOM = 17;  // whole number: the map lays text out per whole zoom level
   window.IFRUT_LABEL_ZOOM = POI_LABEL_ZOOM;
 
@@ -197,15 +203,15 @@
         filter: ['all', ['match', ['get', 'class'], Object.keys(POI), true, false], ['<=', ['coalesce', ['get', 'rank'], 99], 12]],
         layout: {
           'icon-image': ['concat', 'blip-', ['match', ['get', 'class'], ...Object.entries(POI).flat(), 'poi']],
-          'icon-size': ['interpolate', ['linear'], ['zoom'], POI_ICON_ZOOM, 0.85, 16, 1.1, 18, 1.35],
+          'icon-size': poiSize(),
           'icon-allow-overlap': false,
-          'icon-padding': 26,
+          'icon-padding': 26 * IS,
           'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
           ...poiLabel(['coalesce', ['get', 'name:es'], ['get', 'name']])
         },
         paint: POI_LABEL_PAINT },
       { id: 'airport-icons', type: 'symbol', source: 'omt', 'source-layer': 'aerodrome_label', minzoom: 9,
-        layout: { 'icon-image': 'blip-aeropuerto', 'icon-size': 1.2,
+        layout: { 'icon-image': 'blip-aeropuerto', 'icon-size': 1.2 * IS,
           ...poiLabel(['coalesce', ['get', 'name:es'], ['get', 'name']]) },
         paint: POI_LABEL_PAINT }
     ];
@@ -241,6 +247,23 @@
       });
     });
     if (map.setSky) map.setSky(C.sky);
+  };
+
+  /** Sets the icon size scale; pass the map to resize the POI icons right away. */
+  window.IFRUT_SET_ICON_SCALE = function (scale, map) {
+    IS = scale;
+    if (!map) return;
+    if (map.getLayer('poi-icons')) {
+      map.setLayoutProperty('poi-icons', 'icon-size', poiSize());
+      map.setLayoutProperty('poi-icons', 'icon-padding', 26 * IS);
+    }
+    if (map.getLayer('airport-icons')) map.setLayoutProperty('airport-icons', 'icon-size', 1.2 * IS);
+  };
+
+  /** Turns 3D buildings on or off; pass the map to restyle it right away. */
+  window.IFRUT_SET_BUILDINGS_3D = function (on, map, theme) {
+    B3D = !!on;
+    if (map) window.IFRUT_APPLY_THEME(map, theme);
   };
 
   // OpenMapTiles POI class → iFrut icon category
