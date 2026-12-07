@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>iFrut GPS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/gps.css?v=14">
+</head>
+<body>
+  <div id="map"></div>
+  <div class="vignette"></div>
+
+  <!-- Cartel de giro (minimapa) -->
+  <div class="turn-card" id="turn-card" hidden>
+    <div class="turn-info">
+      <div class="turn-text" id="turn-text"></div>
+      <div class="turn-dist" id="turn-dist"></div>
+    </div>
+    <div class="turn-icon" id="turn-icon"></div>
+  </div>
+
+  <!-- Marco del minimapa -->
+  <div class="frame" id="frame">
+    <div class="frame-dist" id="frame-dist" hidden><span></span></div>
+    <div class="frame-dest" id="frame-dest" hidden></div>
+    <div class="frame-north" id="frame-north">N</div>
+  </div>
+
+  <!-- Arriba: búsqueda y tarjeta de ruta -->
+  <div class="top">
+    <form class="search" id="search-form" autocomplete="off">
+      <span class="brand-mark">iF</span>
+      <input type="search" id="search-input" placeholder="¿A dónde vamos?" enterkeyhint="search">
+    </form>
+    <ul class="results" id="results" hidden></ul>
+    <div class="route-card" id="route-card" hidden>
+      <svg class="route-flag" viewBox="0 0 32 42"><path d="M16 41S3 25.5 3 15.5a13 13 0 0 1 26 0C29 25.5 16 41 16 41z" fill="#c93cff" stroke="#fff" stroke-width="2"/><path d="M11 9v14M11 9.5h10l-2.5 3.5 2.5 3.5H11" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+      <div class="route-info">
+        <div class="route-name" id="route-name">Destino</div>
+        <div class="route-meta"><b id="route-dist">—</b> · <span id="route-eta">—</span></div>
+      </div>
+      <button class="icon-btn" id="route-clear" title="Quitar ruta">&#x2715;</button>
+    </div>
+  </div>
+
+  <!-- Abajo: velocímetro -->
+  <div class="speedo" id="speedo"><span id="speed-num">0</span> km/h<span class="speed-src" id="speed-src"></span></div>
+
+  <!-- Menú ☰ (arriba a la derecha) -->
+  <button class="menu-btn" id="btn-menu" title="Menú" aria-label="Menú">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+
+  <!-- Menú de pausa -->
+  <div class="pause" id="pause" hidden>
+    <aside class="pause-side">
+      <div class="pause-logo">iF</div>
+      <nav class="pause-nav">
+        <button class="pnav" data-tab="mapa" id="btn-fullmap">
+          <svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z M9 4v13.5 M15 6.5V20"/></svg>Mapa</button>
+        <button class="pnav active" data-tab="ruta">
+          <svg viewBox="0 0 24 24"><path d="M12 3 19 20l-7-3.5L5 20z"/></svg>Navegación</button>
+        <button class="pnav" data-tab="ajustes">
+          <svg viewBox="0 0 24 24"><path d="M6 4v16 M12 4v16 M18 4v16"/><path d="M3.5 8h5 M9.5 15h5 M15.5 10h5"/></svg>Ajustes</button>
+        <button class="pnav" data-tab="creditos">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6 M12 7.5v.5"/></svg>Créditos</button>
+        <button class="pnav" id="btn-resume">
+          <svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6 M4 12h16"/></svg>Volver</button>
+      </nav>
+    </aside>
+    <section class="pause-main">
+      <div class="ptab" data-tab="ruta">
+        <h3>Navegación</h3>
+        <button class="prow" id="btn-clear-route" data-close hidden>Quitar ruta</button>
+        <button class="prow" id="btn-demo" data-close>Modo demo</button>
+      </div>
+      <div class="ptab" data-tab="ajustes" hidden>
+        <h3>Ajustes</h3>
+        <button class="prow" id="btn-view">Vista: 3D</button>
+        <button class="prow" id="btn-north">Orientación: rumbo arriba</button>
+        <button class="prow" id="btn-debug">Datos de sensores</button>
+      </div>
+      <div class="ptab" data-tab="creditos" hidden>
+        <h3>Créditos</h3>
+        <a class="prow" href="https://www.diegogarcia-dev.com.ar" target="_blank" rel="noopener">Hecho por Diego García <span class="prow-sub">diegogarcia-dev.com.ar ↗</span></a>
+        <div class="prow static">Mapas: OpenFreeMap · © OpenStreetMap</div>
+        <div class="prow static">Rutas: OSRM · Búsqueda: Nominatim</div>
+      </div>
+    </section>
+  </div>
+
+  <button class="recenter" id="btn-recenter" hidden>Recentrar</button>
+
+  <div class="debug" id="debug" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+
+  <!-- Diálogo de marcador -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <form class="modal" id="marker-form" autocomplete="off">
+      <h2>Nuevo marcador</h2>
+      <input type="text" id="f-name" maxlength="60" placeholder="Nombre (opcional)">
+      <div class="cat-grid" id="f-cats"></div>
+      <div class="cat-name" id="f-cat-name"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="f-cancel">Cancelar</button>
+        <button type="submit" class="btn primary">Guardar</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="js/icons.js?v=3"></script>
+  <script src="js/gps-style.js?v=16"></script>
+  <script src="js/sensors.js?v=3"></script>
+  <script src="js/gps.js?v=28"></script>
+</body>
+</html>
