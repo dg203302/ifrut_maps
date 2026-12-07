@@ -5,6 +5,24 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 
+  // Phones: hide the status (notification) bar. Browsers only allow full screen
+  // after a tap, so every tap re-enters it if it was left (e.g. with "back").
+  // The installed app already opens full screen (manifest "display": "fullscreen").
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const root = document.documentElement;
+  const canFull = root.requestFullscreen || root.webkitRequestFullscreen;
+  const isFull = () => document.fullscreenElement || document.webkitFullscreenElement ||
+    window.matchMedia('(display-mode: fullscreen)').matches;
+  if (touch && canFull) {
+    document.addEventListener('pointerup', (e) => {
+      if (isFull() || e.target.closest('input, textarea')) return;
+      const req = root.requestFullscreen
+        ? root.requestFullscreen({ navigationUI: 'hide' })
+        : root.webkitRequestFullscreen();
+      if (req && req.catch) req.catch(() => {});
+    });
+  }
+
   // Popup to install the app (Android / Chrome): shows up when the browser allows it
   const DISMISS_KEY = 'ifrut.gps.installDismissed';
   const SNOOZE_DAYS = 7;

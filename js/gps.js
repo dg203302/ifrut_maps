@@ -108,7 +108,7 @@
     if (!force && p === S.palette) return;
     S.palette = p;
     document.body.classList.toggle('night', p === 'miniNoche');
-    if (map.isStyleLoaded()) window.IFRUT_APPLY_THEME(map, p);
+    if (map.isStyleLoaded()) { window.IFRUT_APPLY_THEME(map, p); if (isWaypoint()) applyRouteColor(); }
   }
   document.body.classList.toggle('night', S.palette === 'miniNoche');
   setInterval(() => refreshPalette(false), 60000);
@@ -116,10 +116,10 @@
   /** Turns the SVG icons into map images. */
   function addBlipImages() {
     const jobs = Object.keys(CATEGORIES).map((id) => new Promise((resolve) => {
-      const img = new Image(64, 64);
-      img.onload = () => { if (!map.hasImage('blip-' + id)) map.addImage('blip-' + id, img, { pixelRatio: 2 }); resolve(); };
+      const img = new Image(96, 96);
+      img.onload = () => { if (!map.hasImage('blip-' + id)) map.addImage('blip-' + id, img, { pixelRatio: 3 }); resolve(); };
       img.onerror = resolve;
-      const svg = blipSVG(id).replace('<svg ', '<svg width="64" height="64" ');
+      const svg = blipSVG(id).replace('<svg ', '<svg width="96" height="96" ');
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     }));
     return Promise.all(jobs);
@@ -464,11 +464,12 @@
     return { line: route.geometry.coordinates, length: route.distance, duration: route.duration, steps };
   }
 
-  async function goTo(dest, name) {
+  /** Route to `dest`. `cat` is set when the destination is a waypoint (an icon). */
+  async function goTo(dest, name, cat) {
     const from = S.pos || (S.fix && S.fix.pos) || map.getCenter().toArray();
     try {
       const r = await fetchRoute(from, dest);
-      setRoute({ ...r, dest, name });
+      setRoute({ ...r, dest, name, cat: cat || null });
       toastDone();
       if (S.fullmap) {
         fitFullmap();
@@ -492,13 +493,49 @@
     r.drawLine = roundCorners(r.line);
     r.drawIdx = 0;
     if (src) src.setData(routeGeo(r.drawLine));
-    // Destination: a dot on the street, at the end of the route
+    // Destination: a dot on the street, or the waypoint icon with a ring
     map.getSource('dest')?.setData(destGeo());
+    showWaypointDest();
     document.getElementById('btn-clear-route').hidden = false;
     document.getElementById('route-card').hidden = false;
     document.getElementById('route-name').textContent = r.name || 'Destination';
     showRouteMeta(r.length, r.duration);
     showTurn(r, 0);
+  }
+
+  // ---------- Waypoint destination ----------
+  // Routes to a waypoint are drawn cyan and the waypoint gets a still
+  // circle of four cyan arcs around its icon (also on the minimap edge pin).
+  const WAYPOINT_ROUTE = '#46e8dc';
+  // Circle of four still arcs (top, right, bottom, left), with some room
+  // between it and the icon's tile.
+  const RING_SVG = `<svg class="wp-ring" viewBox="0 0 48 48">
+    <circle cx="24" cy="24" r="21" fill="none" stroke="rgba(10,30,34,.55)" stroke-width="6.5"/>
+    <circle cx="24" cy="24" r="21" fill="none" stroke="${WAYPOINT_ROUTE}" stroke-width="3.6"
+      stroke-linecap="round" pathLength="100" stroke-dasharray="17 8" stroke-dashoffset="8.5"/></svg>`;
+  const wpEl = document.createElement('div');
+  wpEl.className = 'wp-dest';
+  const wpMarker = new maplibregl.Marker({ element: wpEl });
+  const isWaypoint = () => !!(S.route && S.route.cat);
+
+  function applyRouteColor() {
+    if (!map.getLayer('route-line')) return;
+    if (isWaypoint()) map.setPaintProperty('route-line', 'line-color', WAYPOINT_ROUTE);
+    else window.IFRUT_APPLY_THEME(map, S.palette);  // back to the theme's pink
+  }
+  function showWaypointDest() {
+    applyRouteColor();
+    if (map.getLayer('dest-dot')) map.setLayoutProperty('dest-dot', 'visibility', isWaypoint() ? 'none' : 'visible');
+    fDest.classList.toggle('wp', isWaypoint());
+    if (isWaypoint()) {
+      const html = RING_SVG + blipSVG(S.route.cat);
+      wpEl.innerHTML = html;
+      fDest.innerHTML = html;
+      wpMarker.setLngLat(S.route.dest).addTo(map);
+    } else {
+      wpMarker.remove();
+      fDest.innerHTML = '';
+    }
   }
 
   function clearRoute() {
@@ -507,6 +544,7 @@
     const src = map.getSource('route');
     if (src) src.setData(emptyLine());
     map.getSource('dest')?.setData(destGeo());
+    showWaypointDest();
     document.getElementById('btn-clear-route').hidden = true;
     document.getElementById('route-card').hidden = true;
     showTurn(null);
@@ -603,7 +641,7 @@
       if (S.offRouteCount >= 3 && Date.now() - S.lastReroute > 15000) {
         S.lastReroute = Date.now();
         toast('Rerouting…');
-        goTo(r.dest, r.name);
+        goTo(r.dest, r.name, r.cat);
       }
     }
   }
@@ -727,7 +765,7 @@
     const div = document.createElement('div');
     div.innerHTML = `<div class="pop-title">${esc(m.name)}</div><div class="pop-cat">${esc(CATEGORIES[m.cat].label)}</div>
       <div class="pop-actions"><button class="btn primary" data-a="go">Go</button><button class="btn" data-a="del">Delete</button></div>`;
-    div.querySelector('[data-a=go]').addEventListener('click', () => { savedEls.get(m.id).togglePopup(); goTo([m.lng, m.lat], m.name); });
+    div.querySelector('[data-a=go]').addEventListener('click', () => { savedEls.get(m.id).togglePopup(); goTo([m.lng, m.lat], m.name, m.cat); });
     div.querySelector('[data-a=del]').addEventListener('click', () => {
       saved = saved.filter((x) => x.id !== m.id);
       save(MARKERS_KEY, saved);
@@ -895,29 +933,61 @@
       rail.querySelectorAll('.gbtn').forEach((b) => b.classList.remove('active'));
     }
 
-    /** Places of a group, from the map tiles around the visible area. */
+    // ---- Places within 3 km of the user, whatever the map zoom ----
+    // The map only loads tiles for what's on screen, so the guide reads the
+    // same vector tiles itself for the whole circle (js/tilepoi.js) and loads
+    // them again only after moving more than REFETCH.
+    const RADIUS = 3000;
+    const REFETCH = 600;
+    const near = { center: null, list: [], loading: false, failed: false };
+
+    async function loadNearby() {
+      const c = here();
+      if (near.loading || (near.center && Geo.distance(near.center, c) < REFETCH)) return;
+      const src = map.getSource('omt');
+      const template = src && src.tiles && src.tiles[0];
+      if (!template) return;  // source not ready yet: the next refresh retries
+      near.loading = true; near.failed = false;
+      try {
+        const raw = await window.IFRUT_TILE_POIS(template, c, RADIUS);
+        near.list = raw.map((p) => ({
+          name: p.name,
+          cat: p.layer === 'aerodrome_label' ? 'aeropuerto' : POI[p.cls],
+          ll: p.ll
+        })).filter((p) => p.cat);
+        near.center = c;
+      } catch (err) {
+        near.failed = true;
+      }
+      near.loading = false;
+      refresh();
+    }
+
+    /** Places of a group within RADIUS: OSM results, plus map tiles and saved markers. */
     function placesOf(group) {
       const cats = new Set(Object.keys(CATEGORIES).filter((k) => CATEGORIES[k].group === group));
+      const c = here();
       const out = [];
       const seen = new Set();
       const add = (name, cat, ll) => {
-        const key = name + '|' + ll[0].toFixed(3) + ',' + ll[1].toFixed(3);
-        if (!name || seen.has(key)) return;
+        if (!name || !cats.has(cat)) return;
+        const d = Geo.distance(c, ll);
+        if (d > RADIUS) return;
+        const key = name.toLowerCase() + '|' + ll[0].toFixed(3) + ',' + ll[1].toFixed(3);
+        if (seen.has(key)) return;
         seen.add(key);
-        out.push({ name, cat, ll, d: Geo.distance(here(), ll) });
+        out.push({ name, cat, ll, d });
       };
-      saved.filter((m) => cats.has(m.cat)).forEach((m) => add(m.name, m.cat, [m.lng, m.lat]));
+      saved.forEach((m) => add(m.name, m.cat, [m.lng, m.lat]));
+      near.list.forEach((p) => add(p.name, p.cat, p.ll));
+      // What's already in the map tiles (works offline, or before OSM answers)
       map.querySourceFeatures('omt', { sourceLayer: 'poi' }).forEach((f) => {
-        const cat = POI[f.properties.class];
-        if (!cat || !cats.has(cat)) return;
-        add(f.properties['name:es'] || f.properties.name, cat, f.geometry.coordinates);
+        add(f.properties['name:es'] || f.properties.name, POI[f.properties.class], f.geometry.coordinates);
       });
-      if (cats.has('aeropuerto')) {
-        map.querySourceFeatures('omt', { sourceLayer: 'aerodrome_label' }).forEach((f) => {
-          add(f.properties['name:es'] || f.properties.name, 'aeropuerto', f.geometry.coordinates);
-        });
-      }
-      return out.sort((a, b) => a.d - b.d).slice(0, 60);
+      map.querySourceFeatures('omt', { sourceLayer: 'aerodrome_label' }).forEach((f) => {
+        add(f.properties['name:es'] || f.properties.name, 'aeropuerto', f.geometry.coordinates);
+      });
+      return out.sort((a, b) => a.d - b.d);
     }
 
     function refresh() {
@@ -928,7 +998,10 @@
         saved.forEach((m) => items.push({ name: m.name, cat: m.cat, ll: [m.lng, m.lat], d: Geo.distance(here(), [m.lng, m.lat]) }));
         render(items, 'No saved markers yet. Long-press the map to add one.');
       } else {
-        render(placesOf(current), 'Nothing here. Move or zoom the map to find places.');
+        loadNearby();
+        const note = near.loading ? 'Loading places within 3 km…'
+          : near.failed ? 'Could not load every place nearby' : null;
+        render(placesOf(current), near.loading ? '' : 'Nothing within 3 km', note);
       }
     }
 
@@ -942,7 +1015,7 @@
         const list = await geocode(q, 10);
         lastResults = list.map((it) => {
           const ll = [+it.lon, +it.lat];
-          return { name: it.display_name.split(', ')[0], cat: 'poi', ll, d: Geo.distance(here(), ll) };
+          return { name: it.display_name.split(', ')[0], cat: 'poi', plain: true, ll, d: Geo.distance(here(), ll) };
         });
         if (current === 'search') render(lastResults, 'No results');
       } catch (err) {
@@ -950,12 +1023,21 @@
       }
     });
 
-    function render(items, empty) {
+    function render(items, empty, note) {
+      const scroll = listEl.scrollTop;
       listEl.innerHTML = '';
-      if (!items.length) {
+      if (note) {
         const li = document.createElement('li');
-        li.className = 'gitem note'; li.textContent = empty;
+        li.className = 'gitem note' + (note.endsWith('…') ? ' busy' : '');
+        li.innerHTML = `<span class="g-dot"></span>${esc(note)}`;
         listEl.appendChild(li);
+      }
+      if (!items.length) {
+        if (empty) {
+          const li = document.createElement('li');
+          li.className = 'gitem note'; li.textContent = empty;
+          listEl.appendChild(li);
+        }
         return;
       }
       items.forEach((it) => {
@@ -970,14 +1052,19 @@
           activeKey = key;
           if (it.self) { map.easeTo({ center: it.ll, zoom: 16, duration: 700 }); return; }
           toast('Calculating route…');
-          goTo(it.ll.slice(), it.name);
+          goTo(it.ll.slice(), it.name, it.plain ? null : it.cat);
         });
         listEl.appendChild(li);
       });
+      listEl.scrollTop = scroll;
     }
 
     // The group lists follow the map: refresh when it stops moving
-    map.on('moveend', () => { if (S.fullmap && current && current !== 'search' && current !== 'personal') refresh(); });
+    // Without GPS the list centers on the map: reload it once it moved far enough
+    map.on('moveend', () => {
+      if (S.pos || !S.fullmap || !current || current === 'search' || current === 'personal') return;
+      if (!near.center || Geo.distance(near.center, here()) >= REFETCH) refresh();
+    });
 
     return { isOpen: () => !!current, close, refresh };
   })();
@@ -991,8 +1078,9 @@
     const poi = layers.length ? map.queryRenderedFeatures(box, { layers })[0] : null;
     const dest = poi ? poi.geometry.coordinates.slice() : e.lngLat.toArray();
     const name = (poi && poi.properties.name) || 'Destination';
+    const cat = poi ? (poi.layer.id === 'airport-icons' ? 'aeropuerto' : (window.IFRUT_POI_MAP[poi.properties.class] || 'poi')) : null;
     toast('Calculating route…');
-    goTo(dest, name);
+    goTo(dest, name, cat);
   });
 
 

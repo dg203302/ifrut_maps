@@ -115,11 +115,15 @@ button, input { font: inherit; color: inherit; }
   position: fixed; z-index: 10;
   left: 50%; transform: translateX(-50%);
   bottom: calc(var(--safe-b) + 80px);
-  background: var(--grad); color: #120a10; border: 0;
-  padding: 12px 22px; border-radius: 24px; cursor: pointer;
-  font-family: var(--head); font-size: 16px; text-transform: uppercase; letter-spacing: .08em;
+  background: #f2559f; color: #fff; border: 2px solid #fff;
+  padding: 10px 22px; border-radius: 3px; cursor: pointer;
+  font-family: var(--head); font-weight: 600; font-size: 16px; text-transform: uppercase; letter-spacing: .08em;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 6px 18px rgba(0,0,0,.4);
+  animation: recenter-in .28s cubic-bezier(.2,.8,.2,1) both;
 }
+.recenter:active { background: #e0408c; }
 .recenter[hidden] { display: none; }
+@keyframes recenter-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translateX(-50%); } }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -135,7 +139,7 @@ button, input { font: inherit; color: inherit; }
 .player { width: 44px; height: 44px; }
 .player svg { width: 100%; height: 100%; }
 
-.blip-marker { width: 30px; height: 30px; cursor: pointer; }
+.blip-marker { width: 40px; height: 40px; cursor: pointer; }
 .blip-marker svg { width: 100%; height: 100%; }
 .blip-marker { position: relative; }
 .blip-name {
@@ -324,6 +328,16 @@ body.mini .frame {
   background: #f2559f;
   border: 2px solid #fff;
 }
+/* Waypoint destination: icon with room around it, inside four still cyan arcs */
+.wp-dest { width: 60px; height: 60px; position: relative; pointer-events: none; }
+.wp-dest .blip, .frame-dest.wp .blip { position: absolute; inset: 15px; width: auto; height: auto; }
+.wp-ring { position: absolute; inset: 0; width: 100%; height: 100%;
+  filter: drop-shadow(0 0 3px rgba(70, 232, 220, .55)); }
+.frame-dest.wp {
+  width: 48px; height: 48px; margin: -24px 0 0 -24px;
+  background: none; border: 0; border-radius: 0;
+}
+.frame-dest.wp .blip { inset: 12px; }
 .frame-north {
   width: 22px; height: 22px; margin: -11px 0 0 -11px;
   background: #111; color: #fff;
@@ -373,7 +387,7 @@ body.mini .turn-card:not([hidden]) {
 /* Icons pinned to the edge */
 .frame-blip {
   position: absolute; top: 0; left: 0;
-  width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  width: 34px; height: 34px; margin: -17px 0 0 -17px;
   will-change: transform;
 }
 .frame-blip[hidden] { display: none; }
@@ -524,15 +538,15 @@ body.fullmap .guide {
 @keyframes guide-dock { from { transform: translateX(-100%); } to { transform: none; } }
 .guide-body { flex: 1; min-height: 0; display: flex; align-items: stretch; }
 .guide-rail {
-  width: 46px; flex: none; padding: 2px 0;
+  width: 54px; flex: none; padding: 2px 0;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
 .gbtn {
-  position: relative; width: 46px; height: 38px;
+  position: relative; width: 54px; height: 46px;
   display: grid; place-items: center;
   border: 0; background: none; cursor: pointer; color: #e9e9ef; opacity: .8;
 }
-.gbtn svg { position: relative; z-index: 1; width: 21px; height: 21px; }
+.gbtn svg { position: relative; z-index: 1; width: 26px; height: 26px; }
 .gbtn:hover { opacity: 1; background: rgba(255,255,255,.07); }
 .gbtn.active { opacity: 1; }
 .gbtn.active::before {
@@ -544,7 +558,7 @@ body.fullmap .guide {
   background: rgba(255,255,255,.12);
 }
 .guide-panel {
-  width: min(270px, calc(100vw - 46px - 70px));
+  width: min(280px, calc(100vw - 54px - 70px));
   display: flex; flex-direction: column; min-height: 0;
   padding-right: 6px;
   animation: guide-in .26s cubic-bezier(.2,.8,.2,1) both;
@@ -582,12 +596,14 @@ body.fullmap .guide {
   color: #2a2a35; border-top-color: transparent;
 }
 .gitem.active + .gitem { border-top-color: transparent; }
-.gitem .blip, .gitem .gi { width: 20px; height: 20px; flex: none; }
+.gitem .blip, .gitem .gi { width: 26px; height: 26px; flex: none; }
 .gitem .gname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gitem .gdist { flex: none; font-size: 12px; color: #b9b9c6; font-variant-numeric: tabular-nums; }
 .gitem.active .gdist { color: #55556a; }
 .gitem.note { cursor: default; color: #b9b9c6; font-size: 13px; }
 .gitem.note:hover { background: none; }
+.gitem .g-dot { display: none; width: 7px; height: 7px; flex: none; border-radius: 50%; background: #f08ac0; }
+.gitem.busy .g-dot { display: block; animation: toast-pulse 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .guide, .guide-panel, .guide-title { animation: none !important; } }
 
 /* Pause menu animation: blur fades in, side bar slides from the left, options from the right */

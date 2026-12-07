@@ -161,7 +161,7 @@
 
   // Icons show from a fairly wide view; their names only when zoomed in close.
   const POI_ICON_ZOOM = 13;
-  const POI_LABEL_ZOOM = 17.5;
+  const POI_LABEL_ZOOM = 17;  // whole number: the map lays text out per whole zoom level
   window.IFRUT_LABEL_ZOOM = POI_LABEL_ZOOM;
 
   /** Name under the icon, empty (so no collisions) below POI_LABEL_ZOOM. */
@@ -171,7 +171,7 @@
       'text-font': ['Noto Sans Bold'],
       'text-size': 12,
       'text-anchor': 'top',
-      'text-offset': [0, 1.4],
+      'text-offset': [0, 2.1],
       'text-max-width': 9,
       'text-optional': true
     };
@@ -197,15 +197,15 @@
         filter: ['all', ['match', ['get', 'class'], Object.keys(POI), true, false], ['<=', ['coalesce', ['get', 'rank'], 99], 12]],
         layout: {
           'icon-image': ['concat', 'blip-', ['match', ['get', 'class'], ...Object.entries(POI).flat(), 'poi']],
-          'icon-size': ['interpolate', ['linear'], ['zoom'], POI_ICON_ZOOM, 0.6, 16, 0.8, 18, 1],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], POI_ICON_ZOOM, 0.85, 16, 1.1, 18, 1.35],
           'icon-allow-overlap': false,
-          'icon-padding': 22,
+          'icon-padding': 26,
           'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],
           ...poiLabel(['coalesce', ['get', 'name:es'], ['get', 'name']])
         },
         paint: POI_LABEL_PAINT },
       { id: 'airport-icons', type: 'symbol', source: 'omt', 'source-layer': 'aerodrome_label', minzoom: 9,
-        layout: { 'icon-image': 'blip-aeropuerto', 'icon-size': 0.9,
+        layout: { 'icon-image': 'blip-aeropuerto', 'icon-size': 1.2,
           ...poiLabel(['coalesce', ['get', 'name:es'], ['get', 'name']]) },
         paint: POI_LABEL_PAINT }
     ];

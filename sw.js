@@ -1,10 +1,10 @@
 // Service worker: caches the app so it opens offline.
 // Network first (so there's always the newest version), cache when there's no signal.
 // Map tiles, routing and search (other domains) are left alone.
-const CACHE = 'ifrut-gps-v7';
+const CACHE = 'ifrut-gps-v17';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
-  'css/gps.css', 'js/icons.js', 'js/gps-style.js', 'js/sensors.js', 'js/gps.js', 'js/pwa.js',
+  'css/gps.css', 'js/icons.js', 'js/gps-style.js', 'js/sensors.js', 'js/tilepoi.js', 'js/gps.js', 'js/pwa.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'
 ];
 
