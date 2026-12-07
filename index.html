@@ -7,11 +7,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <title>iFrut GPS</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="css/gps.css?v=14">
+  <link rel="stylesheet" href="css/gps.css?v=15">
 </head>
 <body>
   <div id="map"></div>
@@ -101,6 +105,17 @@
   <div class="debug" id="debug" hidden></div>
   <div class="toast" id="toast" hidden></div>
 
+  <!-- Instalar como app (Android) -->
+  <div class="install" id="install" hidden role="dialog" aria-label="Install iFrut GPS">
+    <img class="install-icon" src="icons/icon-192.png" alt="">
+    <div class="install-info">
+      <div class="install-title">Install iFrut GPS</div>
+      <div class="install-sub">Full screen, from your home screen</div>
+    </div>
+    <button class="btn ghost" id="install-no">Not now</button>
+    <button class="btn primary" id="install-yes">Install</button>
+  </div>
+
   <!-- Diálogo de marcador -->
   <div class="modal-backdrop" id="modal" hidden>
     <form class="modal" id="marker-form" autocomplete="off">
@@ -119,6 +134,7 @@
   <script src="js/icons.js?v=4"></script>
   <script src="js/gps-style.js?v=16"></script>
   <script src="js/sensors.js?v=3"></script>
-  <script src="js/gps.js?v=29"></script>
+  <script src="js/gps.js?v=30"></script>
+  <script src="js/pwa.js?v=1"></script>
 </body>
 </html>

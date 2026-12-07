@@ -171,6 +171,27 @@ button, input { font: inherit; color: inherit; }
 }
 .toast[hidden] { display: none; }
 
+/* Ventana de instalación (PWA) */
+.install {
+  position: fixed; z-index: 40;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--safe-b) + var(--inset, 0px) + 56px);
+  width: min(460px, calc(100% - 2 * var(--inset, 0px) - 20px));
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: rgba(30, 30, 48, .96);
+  border: 1px solid var(--line); border-left: 3px solid #e58bbf;
+  border-radius: 14px; padding: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.55);
+  animation: install-in .3s cubic-bezier(.2,.8,.2,1) both;
+}
+.install[hidden] { display: none; }
+.install-icon { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+.install-info { flex: 1; min-width: 140px; }
+.install-title { font: 600 16px var(--head); text-transform: uppercase; letter-spacing: .04em; }
+.install-sub { font-size: 13px; color: var(--muted); }
+.install .btn { padding: 9px 14px; font-size: 14px; }
+@keyframes install-in { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
+
 /* ---------- Inicio ---------- */
 
 /* ---------- Modal ---------- */
@@ -260,25 +281,33 @@ body.mini .top { display: none; z-index: 35; }
 body.mini .top.open { display: flex; }
 body.mini .route-card { display: none; }
 
-/* Cartel de giro, pegado arriba del minimapa */
+/* Cartel de giro: píldora flotante sobre el mapa, arriba al centro */
 .turn-card { display: none; }
 body.mini .turn-card:not([hidden]) {
   position: fixed; z-index: 6;
-  top: calc(var(--safe-t) + var(--inset)); left: var(--inset); right: var(--inset);
-  height: 64px;
-  display: flex; align-items: stretch;
-  background: rgba(30, 30, 34, 0.94);
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(0,0,0,.5);
+  top: calc(var(--safe-t) + var(--inset) + 14px);
+  left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--inset) - 300px);
+  height: 40px;
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 9px;
+  padding: 0 14px 0 4px;
+  background: rgba(30, 30, 34, 0.92);
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 4px 12px rgba(0,0,0,.35);
+  pointer-events: none;
 }
-.turn-info { flex: 1; min-width: 0; padding: 9px 16px; display: flex; flex-direction: column; justify-content: center; }
-.turn-text { font: 700 19px/1.15 var(--body); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.turn-dist { font: 500 15px/1.2 var(--body); color: #e6e6ea; }
-.turn-icon { width: 64px; flex: none; display: grid; place-items: center; background: #f2559f; }
-.turn-icon svg { width: 34px; height: 34px; }
-body.mini.has-turn #map,
-body.mini.has-turn .frame { top: calc(var(--safe-t) + var(--inset) + 70px); }
+.turn-info { min-width: 0; display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.turn-text { font: 600 14px/1 var(--body); color: #fff; overflow: hidden; text-overflow: ellipsis; }
+.turn-dist { order: -1; flex: none; font: 700 14px/1 var(--body); color: #fff; font-variant-numeric: tabular-nums; }
+.turn-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #f2559f; }
+.turn-icon svg { width: 20px; height: 20px; }
+/* Teléfono: la píldora baja una fila para no chocar con la distancia y el ☰ */
+@media (max-width: 640px) {
+  body.mini .turn-card:not([hidden]) {
+    top: calc(var(--safe-t) + var(--inset) + 66px);
+    max-width: calc(100% - 2 * var(--inset) - 28px);
+  }
+}
 
 /* Iconos pegados al borde */
 .frame-blip {
@@ -322,7 +351,6 @@ body.mini.night #map { background: #34314a; }
   background: #000; border: 2px solid #fff; border-radius: 10px;
   cursor: pointer; padding: 0;
 }
-body.mini.has-turn .menu-btn { top: calc(var(--safe-t) + var(--inset) + 70px + 12px); }
 
 /* Menú de pausa: mapa difuminado de fondo, barra lateral y opciones a la derecha */
 .pause {
@@ -408,10 +436,10 @@ body.mini.has-turn .menu-btn { top: calc(var(--safe-t) + var(--inset) + 70px + 1
 }
 
 /* Mapa completo: sin marco ni HUD, el mapa ocupa toda la pantalla */
-body.fullmap #map, body.fullmap.has-turn #map { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; }
+body.fullmap #map { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; }
 body.fullmap .frame, body.fullmap .turn-card, body.fullmap .speedo,
 body.fullmap .street, body.fullmap .recenter, body.fullmap .debug { display: none !important; }
-body.fullmap .menu-btn, body.fullmap.has-turn .menu-btn { top: calc(var(--safe-t) + 14px); right: 14px; }
+body.fullmap .menu-btn { top: calc(var(--safe-t) + 14px); right: 14px; }
 
 .debug { right: auto; left: calc(var(--inset, 0px) + 22px); bottom: calc(var(--safe-b) + var(--inset, 0px) + 50px); }
 body.mini .street { bottom: calc(var(--safe-b) + var(--inset) + 18px); }

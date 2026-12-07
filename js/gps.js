@@ -323,10 +323,10 @@
   let hudRects = [];
   function measureHud() {
     const f = frameEl.getBoundingClientRect();
-    hudRects = ['#speedo', '#btn-menu'].map((sel) => {
-      const r = document.querySelector(sel).getBoundingClientRect();
-      return { l: r.left - f.left - 14, r: r.right - f.left + 14, t: r.top - f.top - 14, b: r.bottom - f.top + 14 };
-    });
+    hudRects = ['#speedo', '#btn-menu', '#turn-card', '#frame-dist']
+      .map((sel) => document.querySelector(sel).getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({ l: r.left - f.left - 14, r: r.right - f.left + 14, t: r.top - f.top - 14, b: r.bottom - f.top + 14 }));
   }
   window.addEventListener('resize', measureHud);
   function avoidHud(p, W, H, m) {
@@ -772,7 +772,8 @@
     if (b.dataset.tab === 'mapa') { setPause(false); setFullmap(true); } else showTab(b.dataset.tab);
   }));
   document.getElementById('btn-menu').addEventListener('click', () => {
-    if (S.fullmap) setFullmap(false);
+    // Desde el mapa expandido, ☰ vuelve directo al mapa en vivo
+    if (S.fullmap) { setFullmap(false); return; }
     setPause(pauseEl.hidden || pauseEl.classList.contains('closing'));
   });
   document.getElementById('btn-resume').addEventListener('click', () => setPause(false));
