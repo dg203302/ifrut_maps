@@ -1,7 +1,8 @@
 /*
  * Map style for OpenStreetMap data (OpenMapTiles schema, served for free by
  * OpenFreeMap). A single theme, the minimap, with two palettes over the same
- * layers: "mini" (light gray, daytime) and "miniNoche" (purple, night).
+ * layers: "mini" (light gray, daytime) and "miniNoche" (purple, night), plus
+ * "mapa", the dark palette of the expanded map.
  * Switching palettes only changes colors (no need to reload the map).
  */
 (function () {
@@ -28,6 +29,18 @@
     service: '#77728a', path: '#625e76', rail: '#4e4a63', runway: '#57536c',
     bLow: '#363a57', bMid: '#393e5c', bHigh: '#3e4463', bOpacity: 0.8, bFlat: '#292d47',
     sky: { 'sky-color': '#2a2840', 'horizon-color': '#322f48', 'fog-color': '#2f2c45',
+      'sky-horizon-blend': 0.8, 'horizon-fog-blend': 0.9, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }
+  });
+
+  // Expanded (pause) map: always dark, charcoal land, deep navy water and gray
+  // streets, like the game's full map. Used whatever the time of day.
+  PALETTES.mapa = Object.assign({}, PALETTES.mini, {
+    land: '#1b1e24', urban: '#20232a', industrial: '#1e2127', park: '#1c2621', wood: '#1a241f', grass: '#1e2823',
+    sand: '#2c2b27', water: '#0e1726', waterEdge: '#17243a',
+    motorway: '#767c87', trunk: '#6c727d', primary: '#636974', secondary: '#575d67', minor: '#4a4f58',
+    service: '#3d4149', path: '#33373e', rail: '#30343b', runway: '#3a3e46',
+    bLow: '#262a32', bMid: '#2a2e37', bHigh: '#2f343e', bOpacity: 0.85, bFlat: '#24282f',
+    sky: { 'sky-color': '#15171c', 'horizon-color': '#1b1e24', 'fog-color': '#1b1e24',
       'sky-horizon-blend': 0.8, 'horizon-fog-blend': 0.9, 'fog-ground-blend': 1, 'atmosphere-blend': 0 }
   });
 

@@ -41,9 +41,15 @@
   };
   document.body.classList.toggle('mini', S.theme === 'mini');
 
-  // The minimap switches to the purple night palette by time of day, like in the game
-  const isNight = () => { const h = new Date().getHours(); return h >= 19 || h < 7; };
-  const palette = () => (isNight() ? 'miniNoche' : 'mini');
+  // The minimap switches to the purple night palette by time of day, like in the game.
+  // Settings can pin it to day or night; the expanded map is always dark.
+  const MAP_TIMES = ['Auto', 'Day', 'Night'];
+  S.mapTime = Math.min(2, Math.max(0, load('ifrut.gps.mapTime', 0) | 0));
+  const isNight = () => {
+    if (S.mapTime) return S.mapTime === 2;
+    const h = new Date().getHours(); return h >= 19 || h < 7;
+  };
+  const palette = () => (S.fullmap ? 'mapa' : isNight() ? 'miniNoche' : 'mini');
   S.palette = palette();
   S.buildings3d = load('ifrut.gps.buildings3d', false);
   window.IFRUT_SET_BUILDINGS_3D(S.buildings3d);
@@ -86,6 +92,7 @@
     map.addSource('dest', { type: 'geojson', data: destGeo() });
     await addBlipImages();
     window.IFRUT_OVERLAY(S.palette).forEach((l) => map.addLayer(l));
+    window.IFRUT_APPLY_THEME(map, S.palette); // in case the palette changed while loading
     renderSavedMarkers();
     // Map attribution collapsed into the (i) icon so it doesn't cover the HUD
     setTimeout(() => document.querySelectorAll('.maplibregl-ctrl-attrib').forEach((el) => el.classList.remove('maplibregl-compact-show')), 500);
@@ -116,7 +123,7 @@
     if (!force && p === S.palette) return;
     S.palette = p;
     document.body.classList.toggle('night', p === 'miniNoche');
-    if (map.isStyleLoaded()) { window.IFRUT_APPLY_THEME(map, p); if (isWaypoint()) applyRouteColor(); }
+    if (map.getLayer('bg')) { window.IFRUT_APPLY_THEME(map, p); if (isWaypoint()) applyRouteColor(); }
   }
   document.body.classList.toggle('night', S.palette === 'miniNoche');
   setInterval(() => refreshPalette(false), 60000);
@@ -861,6 +868,7 @@
   function setFullmap(on) {
     S.fullmap = on;
     document.body.classList.toggle('fullmap', on);
+    refreshPalette(false);
     map.resize();
     if (on) {
       setFollow(false);
@@ -1283,6 +1291,23 @@
     setSel(btnView, S.view3d ? '3D' : '2D', S.view3d ? 2 : 1, 2);
     if (!S.follow) map.easeTo({ pitch: S.view3d ? 55 : 0 });
   });
+  // Turn indicator position (Display settings): top, bottom or hidden
+  const TURN_POS = ['Top', 'Bottom', 'Hidden'];
+  S.turnPos = Math.min(2, Math.max(0, load('ifrut.gps.turnPos', 0) | 0));
+  const btnTurn = document.getElementById('btn-turn');
+  const applyTurnPos = () => {
+    setSel(btnTurn, TURN_POS[S.turnPos], S.turnPos + 1, TURN_POS.length);
+    document.body.classList.toggle('turn-bottom', S.turnPos === 1);
+    document.body.classList.toggle('turn-off', S.turnPos === 2);
+    measureHud();
+  };
+  applyTurnPos();
+  btnTurn.addEventListener('click', (e) => {
+    const back = e.detail === -1 || (e.target.closest && e.target.closest('.s-arr') === btnTurn.querySelectorAll('.s-arr')[0]);
+    S.turnPos = (S.turnPos + (back ? -1 : 1) + TURN_POS.length) % TURN_POS.length;
+    save('ifrut.gps.turnPos', S.turnPos);
+    applyTurnPos();
+  });
   const btnBuildings = document.getElementById('btn-buildings');
   const buildingsLabel = () => setTog(btnBuildings, S.buildings3d);
   buildingsLabel();
@@ -1290,7 +1315,7 @@
     S.buildings3d = !S.buildings3d;
     save('ifrut.gps.buildings3d', S.buildings3d);
     buildingsLabel();
-    if (map.isStyleLoaded()) {
+    if (map.getLayer('bg')) {
       window.IFRUT_SET_BUILDINGS_3D(S.buildings3d, map, S.palette);
       if (isWaypoint()) applyRouteColor();
     } else window.IFRUT_SET_BUILDINGS_3D(S.buildings3d);
@@ -1308,6 +1333,16 @@
     document.documentElement.style.setProperty('--icon-scale', S.iconScale);
     window.IFRUT_SET_ICON_SCALE(S.iconScale, map);
     iconsLabel();
+  });
+  const btnTime = document.getElementById('btn-time');
+  const timeLabel = () => setSel(btnTime, MAP_TIMES[S.mapTime], S.mapTime + 1, MAP_TIMES.length);
+  timeLabel();
+  btnTime.addEventListener('click', (e) => {
+    const back = e.detail === -1 || (e.target.closest && e.target.closest('.s-arr') === btnTime.querySelectorAll('.s-arr')[0]);
+    S.mapTime = (S.mapTime + (back ? -1 : 1) + MAP_TIMES.length) % MAP_TIMES.length;
+    save('ifrut.gps.mapTime', S.mapTime);
+    timeLabel();
+    refreshPalette(false);
   });
   const btnNorth = document.getElementById('btn-north');
   btnNorth.addEventListener('click', () => {
@@ -1330,6 +1365,8 @@
     if (S.buildings3d) btnBuildings.click();
     if (!debugEl.hidden) btnDebug.click();
     if (S.iconSize !== 1) { S.iconSize = 0; btnIcons.click(); }
+    if (S.mapTime !== 0) { S.mapTime = 2; btnTime.click(); }
+    if (S.turnPos !== 0) { S.turnPos = 2; btnTurn.click(); }
     toast('Settings restored');
   });
 

@@ -362,7 +362,9 @@ body.mini .turn-card:not([hidden]) {
   position: fixed; z-index: 6;
   top: calc(var(--safe-t) + var(--inset) + 12px);
   left: 50%; transform: translateX(-50%);
-  width: min(560px, calc(100% - 2 * var(--inset) - 300px));
+  /* As wide as its text needs, so there's no empty band next to it */
+  width: max-content; min-width: 200px;
+  max-width: min(400px, calc(100% - 2 * var(--inset) - 300px));
   height: 64px;
   display: flex; align-items: stretch;
   background: rgba(30, 30, 34, 0.94);
@@ -380,9 +382,15 @@ body.mini .turn-card:not([hidden]) {
 @media (max-width: 640px) {
   body.mini .turn-card:not([hidden]) {
     top: calc(var(--safe-t) + var(--inset) + 66px);
-    width: calc(100% - 2 * var(--inset) - 24px);
+    max-width: calc(100% - 2 * var(--inset) - 24px);
   }
 }
+/* Settings: the card can sit at the bottom (above the street name) or be hidden */
+body.mini.turn-bottom .turn-card:not([hidden]) {
+  top: auto;
+  bottom: calc(var(--safe-b) + var(--inset) + 52px);
+}
+body.mini.turn-off .turn-card { display: none !important; }
 
 /* Icons pinned to the edge */
 .frame-blip {
@@ -668,7 +676,7 @@ body.mini.night #map { background: #34314a; }
 }
 
 /* Full map: no frame or HUD, the map fills the screen */
-body.fullmap #map { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; }
+body.fullmap #map { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; background: #1b1e24; }
 body.fullmap .frame, body.fullmap .turn-card, body.fullmap .speedo,
 body.fullmap .street, body.fullmap .recenter, body.fullmap .debug { display: none !important; }
 body.fullmap .menu-btn { top: calc(var(--safe-t) + 14px); right: 14px; }
